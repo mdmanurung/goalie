@@ -5,79 +5,116 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Camera Arcade</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: playful floodlit games night for kids and parents.
-   IDEA: an arcade wall of cabinets, each with its own lit marquee picture.
-   PICTURE: five game cards, each a small illustrated scene.
-   COLOUR and TYPE: night green, lime, coral, one scene colour per game; Lilita One + Nunito.
-   LAYOUT: short title band, card grid, set-up strip at the bottom. */
-:root{color-scheme:dark;--night:#0b1a14;--ink:#f4f7f2;--lime:#c6ff3d;--coral:#ff6b5a;--card:#10271d}
+/* VOICE: a quiet storybook evening for children and a parent.
+   IDEA: a shelf of picture books at dusk, one cover per game.
+   PICTURE: eight illustrated covers in soft dusk colours.
+   COLOUR and TYPE: dusk blue, cream ink, butter accent, pastel scenes; Fredoka.
+   LAYOUT: short title, "play together" shelf, "play alone or together" shelf, set-up strip. */
+:root{color-scheme:dark;--night:#16222f;--dusk:#22344a;--ink:#f6f1e7;--butter:#ffe08a;--mint:#8fd9c4;--peach:#ffb996;--card:#1d2c3d}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1d5a3e 0,#0b1a14 60%) fixed var(--night);color:var(--ink);font:600 16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
-h1{font:400 clamp(40px,7vw,64px)/1.05 'Lilita One',sans-serif;margin:0 0 8px;text-wrap:balance}
-h2{font:400 26px/1.1 'Lilita One',sans-serif;margin:0 0 4px}
-.lead{max-width:60ch;margin:0;opacity:.9;font-size:17px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px;padding-top:0}
-.game{display:flex;flex-direction:column;background:var(--card);border:2px solid rgba(255,255,255,.1);border-radius:22px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
-.game:hover,.game:focus-visible{transform:translateY(-4px);border-color:var(--lime);outline:none}
+body{margin:0;background:linear-gradient(#16222f,#22344a 70%,#2c3f55) fixed;color:var(--ink);font:400 17px/1.55 Fredoka,'Trebuchet MS',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:600 clamp(40px,7vw,62px)/1.05 Fredoka,sans-serif;margin:0 0 8px;text-wrap:balance}
+h2{font:600 26px/1.15 Fredoka,sans-serif;margin:0 0 14px}
+h3{font:600 23px/1.15 Fredoka,sans-serif;margin:0}
+.lead{max-width:58ch;margin:0;opacity:.9}
+.shelf{padding-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:20px}
+.game{display:flex;flex-direction:column;background:var(--card);border:2px solid rgba(246,241,231,.1);border-radius:26px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .2s,border-color .2s}
+.game:hover,.game:focus-visible{transform:translateY(-3px);border-color:var(--butter);outline:none}
 .game svg{display:block;width:100%;aspect-ratio:16/10}
-.game div{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
-.game p{margin:0;opacity:.85;font-size:15px}
+.game div{padding:14px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.game p{margin:0;opacity:.86;font-size:15.5px}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
-.tags span{font:800 12.5px Nunito,sans-serif;padding:3px 10px;border-radius:999px;background:rgba(198,255,61,.14);color:var(--lime)}
-.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px 28px;border-top:2px solid rgba(255,255,255,.1)}
-.setup h2{grid-column:1/-1}.setup p{margin:0;opacity:.88;font-size:15px}.setup b{color:var(--lime)}
+.tags span{font-weight:500;font-size:13px;padding:2px 11px;border-radius:999px;background:rgba(143,217,196,.16);color:var(--mint)}
+.tags .two{background:rgba(255,185,150,.16);color:var(--peach)}
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px 28px;border-top:2px solid rgba(246,241,231,.1)}
+.setup h2{grid-column:1/-1;margin:0}.setup p{margin:0;opacity:.88;font-size:15.5px}.setup b{color:var(--butter);font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header class="band">
   <h1>Camera Arcade</h1>
-  <p class="lead">Games you play with your body in front of a laptop camera. Pick one, allow the camera, and wave your hands.</p>
+  <p class="lead">Quiet games you play with your hands in front of a laptop camera. Nobody loses, every round ends with stars.</p>
 </header>
-<main class="band grid">
-  <a class="game" href="games/bubble-pop/">
-    <svg viewBox="0 0 320 200" role="img" aria-label="Coloured bubbles floating up"><rect width="320" height="200" fill="#123a5c"/><rect y="120" width="320" height="80" fill="#0e2e49"/>
-      <g stroke="#fff" stroke-opacity=".5" stroke-width="2"><circle cx="70" cy="120" r="34" fill="#ff6b5a"/><circle cx="160" cy="70" r="44" fill="#ffd23d"/><circle cx="250" cy="130" r="30" fill="#5ad1ff"/><circle cx="212" cy="40" r="16" fill="#c6ff3d"/><circle cx="110" cy="40" r="12" fill="#d59bff"/></g>
-      <g fill="#fff" fill-opacity=".7"><ellipse cx="58" cy="106" rx="9" ry="5"/><ellipse cx="144" cy="52" rx="12" ry="6"/><ellipse cx="240" cy="118" rx="8" ry="4"/></g></svg>
-    <div><h2>Bubble Pop</h2><p>Pop the bright bubbles with your hands. Leave the stinky ones alone.</p><p class="tags"><span>1 or 2 players</span><span>Easiest</span></p></div>
+
+<section class="band shelf">
+  <h2>Play together</h2>
+  <div class="grid">
+  <a class="game" href="games/balloon-friends/">
+    <svg viewBox="0 0 320 200" role="img" aria-label="A sleepy balloon floating between two hands"><rect width="320" height="200" fill="#2b3f5c"/><rect y="160" width="320" height="40" fill="#22344a"/>
+      <path d="M160 128q-8 22 4 44" fill="none" stroke="#f6f1e7" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="160" cy="80" rx="46" ry="52" fill="#f29ca3"/><ellipse cx="143" cy="58" rx="12" ry="8" fill="#fff" fill-opacity=".45"/>
+      <path d="M142 82q6 5 12 0M166 82q6 5 12 0" fill="none" stroke="#16222f" stroke-width="3" stroke-linecap="round"/><path d="M152 98q8 6 16 0" fill="none" stroke="#16222f" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="62" cy="150" r="18" fill="#8fd9c4"/><circle cx="262" cy="140" r="18" fill="#ffb996"/></svg>
+    <div><h3>Balloon Friends</h3><p>Keep a sleepy balloon floating by passing it gently to each other.</p><p class="tags"><span class="two">2 players</span><span>or 1</span></p></div>
+  </a>
+  <a class="game" href="games/star-weavers/">
+    <svg viewBox="0 0 320 200" role="img" aria-label="Stars joined into a boat shape"><rect width="320" height="200" fill="#1b2740"/><path d="M0 170q80-26 160-6t160-10v46H0z" fill="#22344a"/>
+      <g stroke="#ffe08a" stroke-width="3" stroke-linecap="round" fill="none"><path d="M90 120h140l-24 30H114zM160 120V50l50 58"/></g>
+      <g fill="#fff4c9"><circle cx="90" cy="120" r="7"/><circle cx="230" cy="120" r="7"/><circle cx="206" cy="150" r="7"/><circle cx="114" cy="150" r="7"/><circle cx="160" cy="50" r="7"/><circle cx="210" cy="108" r="7"/></g>
+      <g fill="#f6f1e7" fill-opacity=".5"><circle cx="40" cy="40" r="2"/><circle cx="280" cy="50" r="2"/><circle cx="250" cy="24" r="1.6"/><circle cx="70" cy="80" r="1.6"/><circle cx="296" cy="96" r="2"/></g></svg>
+    <div><h3>Star Weavers</h3><p>Hold two stars at the same time to weave a line of light. Build a constellation.</p><p class="tags"><span class="two">2 players</span><span>or 1</span><span>Calmest</span></p></div>
+  </a>
+  <a class="game" href="games/sun-and-rain/">
+    <svg viewBox="0 0 320 200" role="img" aria-label="A cloud and a sun over a row of flowers"><rect width="320" height="200" fill="#34506b"/><rect y="150" width="320" height="50" fill="#5b4636"/>
+      <circle cx="238" cy="52" r="26" fill="#ffe08a"/><g fill="#f6f1e7"><circle cx="76" cy="54" r="20"/><circle cx="100" cy="46" r="24"/><circle cx="124" cy="56" r="18"/><rect x="62" y="54" width="76" height="20" rx="10"/></g>
+      <g stroke="#8ec9f0" stroke-width="3" stroke-linecap="round"><path d="M82 88v10M100 96v10M118 86v10"/></g>
+      <g stroke="#9ccf8a" stroke-width="5" stroke-linecap="round"><path d="M100 150v-30M170 150v-18M240 150v-34"/></g>
+      <g fill="#f29ca3"><circle cx="100" cy="114" r="12"/></g><circle cx="100" cy="114" r="5" fill="#ffe08a"/><g fill="#c4b5f5"><circle cx="240" cy="110" r="12"/></g><circle cx="240" cy="110" r="5" fill="#ffe08a"/><circle cx="170" cy="128" r="6" fill="#9ccf8a"/></svg>
+    <div><h3>Sun and Rain</h3><p>One of you is the cloud, the other is the sun. Grow a row of flowers together.</p><p class="tags"><span class="two">2 players</span><span>or 1</span></p></div>
   </a>
   <a class="game" href="games/bridge-builders/">
-    <svg viewBox="0 0 320 200" role="img" aria-label="A plank bridge carrying a round chick toward a basket"><rect width="320" height="200" fill="#234f2c"/><rect y="150" width="320" height="50" fill="#1a3d22"/>
-      <line x1="60" y1="90" x2="260" y2="120" stroke="#c98a4b" stroke-width="14" stroke-linecap="round"/><circle cx="60" cy="90" r="14" fill="#c6ff3d"/><circle cx="260" cy="120" r="14" fill="#ff6b5a"/>
-      <circle cx="170" cy="84" r="20" fill="#ffd23d"/><circle cx="163" cy="79" r="3" fill="#1b211d"/><circle cx="177" cy="79" r="3" fill="#1b211d"/><path d="M166 87l4 5 4-5z" fill="#ff8a3d"/>
-      <path d="M262 150h48l-6 34h-36z" fill="#8a5a2b"/><path d="M262 150h48" stroke="#c98a4b" stroke-width="5"/></svg>
-    <div><h2>Bridge Builders</h2><p>Make a bridge between your hands and roll the animals into their baskets.</p><p class="tags"><span>Parent and child</span><span>Co-op</span></p></div>
+    <svg viewBox="0 0 320 200" role="img" aria-label="A plank bridge carrying a round chick toward a basket"><rect width="320" height="200" fill="#3a5a52"/><rect y="150" width="320" height="50" fill="#2e4a43"/>
+      <line x1="60" y1="92" x2="258" y2="118" stroke="#c99b6b" stroke-width="14" stroke-linecap="round"/><circle cx="60" cy="92" r="15" fill="#8fd9c4"/><circle cx="258" cy="118" r="15" fill="#ffb996"/>
+      <circle cx="166" cy="84" r="20" fill="#ffe08a"/><circle cx="159" cy="80" r="3" fill="#16222f"/><circle cx="173" cy="80" r="3" fill="#16222f"/><path d="M162 88l4 5 4-5z" fill="#ffb996"/>
+      <path d="M262 152h46l-6 32h-34z" fill="#8a6a4b"/><path d="M262 152h46" stroke="#c99b6b" stroke-width="5" stroke-linecap="round"/></svg>
+    <div><h3>Bridge Builders</h3><p>Make a bridge between your hands and roll the animals home to their baskets.</p><p class="tags"><span class="two">2 players</span><span>or 1</span></p></div>
+  </a>
+  </div>
+</section>
+
+<section class="band shelf">
+  <h2>Play alone or side by side</h2>
+  <div class="grid">
+  <a class="game" href="games/bubble-pop/">
+    <svg viewBox="0 0 320 200" role="img" aria-label="Soft coloured bubbles floating up"><rect width="320" height="200" fill="#28506a"/><rect y="150" width="320" height="50" fill="#22435a"/>
+      <g stroke="#f6f1e7" stroke-opacity=".5" stroke-width="2"><circle cx="72" cy="118" r="32" fill="#f29ca3"/><circle cx="160" cy="72" r="42" fill="#ffe08a"/><circle cx="248" cy="126" r="28" fill="#8ec9f0"/><circle cx="212" cy="40" r="15" fill="#8fd9c4"/><circle cx="108" cy="42" r="11" fill="#c4b5f5"/></g>
+      <g fill="#fff" fill-opacity=".6"><ellipse cx="60" cy="104" rx="9" ry="5"/><ellipse cx="144" cy="54" rx="12" ry="6"/><ellipse cx="239" cy="115" rx="8" ry="4"/></g></svg>
+    <div><h3>Bubble Pop</h3><p>Pop the bubbles as they drift up. Twin bubbles need two hands at once.</p><p class="tags"><span>1 or 2 players</span><span>Easiest</span></p></div>
   </a>
   <a class="game" href="games/statue-garden/">
-    <svg viewBox="0 0 320 200" role="img" aria-label="A stone statue with both arms raised"><rect width="320" height="200" fill="#3a2a55"/><rect y="150" width="320" height="50" fill="#2b1f40"/>
-      <rect x="120" y="150" width="80" height="26" rx="4" fill="#8d93a0"/><g stroke="#c9ced8" stroke-width="12" stroke-linecap="round" fill="none"><path d="M160 150V88"/><path d="M160 96l-36-10-8-40"/><path d="M160 96l36-10 8-40"/></g><circle cx="160" cy="64" r="18" fill="#c9ced8"/>
-      <g fill="#ffd23d"><circle cx="50" cy="50" r="5"/><circle cx="270" cy="40" r="4"/><circle cx="285" cy="100" r="5"/><circle cx="40" cy="110" r="4"/></g></svg>
-    <div><h2>Statue Garden</h2><p>Dance while the music plays. When it stops, freeze in the statue's pose.</p><p class="tags"><span>1 player</span><span>Camera only</span></p></div>
+    <svg viewBox="0 0 320 200" role="img" aria-label="A stone statue with both arms raised in a lantern-lit garden"><rect width="320" height="200" fill="#3b3560"/><rect y="150" width="320" height="50" fill="#2f2a4d"/>
+      <rect x="120" y="150" width="80" height="24" rx="6" fill="#8d95a3"/><g stroke="#c9ced8" stroke-width="13" stroke-linecap="round" fill="none"><path d="M160 150V90"/><path d="M160 98l-36-10-8-40"/><path d="M160 98l36-10 8-40"/></g><circle cx="160" cy="66" r="19" fill="#c9ced8"/>
+      <path d="M153 64q3 3 6 0M162 64q3 3 6 0" stroke="#3b3560" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <g fill="#ffe08a"><circle cx="52" cy="60" r="7"/><circle cx="270" cy="50" r="6"/><circle cx="286" cy="110" r="5"/><circle cx="40" cy="118" r="5"/></g></svg>
+    <div><h3>Statue Garden</h3><p>Dance with the fireflies. When the music rests, copy the statue to light a lantern.</p><p class="tags"><span>1 or 2 players</span><span>Camera only</span></p></div>
   </a>
   <a class="game" href="games/captains-wheel/">
-    <svg viewBox="0 0 320 200" role="img" aria-label="A small boat steering between rocks"><rect width="320" height="200" fill="#0f5c74"/>
-      <g stroke="#fff" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"><path d="M30 40h40M210 70h50M60 150h36M230 165h44"/></g>
-      <ellipse cx="80" cy="80" rx="30" ry="22" fill="#5d6b6a"/><ellipse cx="255" cy="120" rx="34" ry="24" fill="#5d6b6a"/>
-      <path d="M160 70c18 20 22 50 14 78h-28c-8-28-4-58 14-78z" fill="#f4f7f2"/><rect x="150" y="104" width="20" height="24" rx="4" fill="#ff6b5a"/>
-      <path d="M146 150l-14 36M174 150l14 36" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/><path d="M160 22l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z" fill="#ffd23d"/></svg>
-    <div><h2>Captain's Wheel</h2><p>Hold an imaginary steering wheel and guide the boat past the rocks.</p><p class="tags"><span>1 player</span><span>Seated</span></p></div>
+    <svg viewBox="0 0 320 200" role="img" aria-label="A small boat on a calm river"><rect width="320" height="200" fill="#2f6b7c"/>
+      <g stroke="#f6f1e7" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"><path d="M30 44h40M210 74h50M60 150h36M230 165h44"/></g>
+      <ellipse cx="78" cy="84" rx="28" ry="20" fill="#74838a"/><circle cx="256" cy="120" r="16" fill="#9ccf8a"/><circle cx="276" cy="134" r="10" fill="#9ccf8a"/>
+      <path d="M160 72c18 20 22 50 14 78h-28c-8-28-4-58 14-78z" fill="#f6f1e7"/><rect x="150" y="106" width="20" height="24" rx="5" fill="#ffb996"/>
+      <path d="M146 152l-12 32M174 152l12 32" stroke="#f6f1e7" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/><path d="M160 22l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z" fill="#ffe08a"/></svg>
+    <div><h3>Captain's Wheel</h3><p>Steer a little boat down a calm river. A second player can hold the lantern.</p><p class="tags"><span>1 or 2 players</span><span>Seated</span></p></div>
   </a>
   <a class="game" href="games/goalie/">
-    <svg viewBox="0 0 320 200" role="img" aria-label="A football flying toward a goal and a keeper's glove"><rect width="320" height="200" fill="#16442e"/><rect y="130" width="320" height="70" fill="#1a4d35"/>
-      <path d="M40 190V40h240v150" fill="none" stroke="#f4f7f2" stroke-width="8" stroke-linecap="round"/>
-      <g stroke="#fff" stroke-opacity=".18"><path d="M80 40v150M120 40v150M160 40v150M200 40v150M240 40v150M40 80h240M40 120h240M40 160h240"/></g>
-      <circle cx="190" cy="96" r="26" fill="#f4f7f2"/><path d="M190 84l11 8-4 13h-14l-4-13z" fill="#1b211d"/><circle cx="112" cy="128" r="30" fill="#a6e02a"/><path d="M96 122a16 16 0 0 1 32 0" fill="none" stroke="#13200a" stroke-width="3"/></svg>
-    <div><h2>Goalie</h2><p>Shots fly at you. Block them with your hands, head or elbows.</p><p class="tags"><span>1 or 2 players</span><span>Fastest</span></p></div>
+    <svg viewBox="0 0 320 200" role="img" aria-label="A ball drifting toward a goal and a glowing hand"><rect width="320" height="200" fill="#2f5a4c"/><rect y="130" width="320" height="70" fill="#356454"/>
+      <path d="M40 190V40h240v150" fill="none" stroke="#f6f1e7" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+      <g stroke="#f6f1e7" stroke-opacity=".16"><path d="M80 40v150M120 40v150M160 40v150M200 40v150M240 40v150M40 80h240M40 120h240M40 160h240"/></g>
+      <circle cx="192" cy="96" r="26" fill="none" stroke="#ffe08a" stroke-width="3" stroke-dasharray="6 7"/><circle cx="192" cy="96" r="17" fill="#f6f1e7"/><path d="M192 88l8 6-3 9h-10l-3-9z" fill="#22344a"/><circle cx="112" cy="128" r="24" fill="#8fd9c4"/></svg>
+    <div><h3>Goalie</h3><p>Fifteen gentle shots. A ring shows where each one will land.</p><p class="tags"><span>1 or 2 players</span><span>Most active</span></p></div>
   </a>
-</main>
+  </div>
+</section>
+
 <section class="band setup">
   <h2>Setting up on a laptop</h2>
-  <p><b>Sit or stand back</b> about an arm and a half from the screen, so the camera sees your head, shoulders and raised hands.</p>
+  <p><b>Sit or stand back</b> about an arm and a half from the screen, so the camera sees your head, shoulders and raised hands. Two players sit side by side.</p>
   <p><b>Light from the front.</b> A bright window behind you makes tracking worse.</p>
-  <p><b>Use Chrome, Edge or Safari</b> and allow the camera when asked. Press F for full screen and Esc for the menu.</p>
+  <p><b>Use Chrome, Edge or Safari</b> and allow the camera when asked. F is full screen, M is mute, Esc is the menu.</p>
   <p><b>Private by design.</b> The camera picture is analysed on your computer and is never uploaded.</p>
 </section>
 </body>

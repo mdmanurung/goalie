@@ -1,6 +1,6 @@
-// Camera Arcade shared engine.
-// Handles the webcam, on-device pose tracking (MediaPipe), smoothing, player slots,
-// menu and game-over cards, countdown, HUD, sound, keyboard and mouse fallback.
+// Camera Arcade shared engine, v2.
+// Handles the webcam, on-device pose tracking (MediaPipe), smoothing and prediction, player slots,
+// menu and end cards, countdown, HUD, soft sound, gentle effects, keyboard and mouse fallback.
 // A game only supplies start / update / draw. See shared/README.md.
 
 const BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
@@ -9,10 +9,18 @@ const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/p
 export const J = { NOSE: 0, L_EAR: 7, R_EAR: 8, L_SHOULDER: 11, R_SHOULDER: 12, L_ELBOW: 13, R_ELBOW: 14,
   L_WRIST: 15, R_WRIST: 16, L_HIP: 23, R_HIP: 24, L_KNEE: 25, R_KNEE: 26, L_ANKLE: 27, R_ANKLE: 28 };
 export const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
+// Storybook dusk palette shared by every game.
+export const PAL = { night: '#16222f', dusk: '#22344a', ink: '#f6f1e7', mint: '#8fd9c4', peach: '#ffb996', butter: '#ffe08a',
+  lilac: '#c4b5f5', sky: '#8ec9f0', rose: '#f29ca3', leaf: '#9ccf8a', stone: '#aab3c0' };
+export const PLAYER_COLORS = [PAL.mint, PAL.peach];
+export const PENTA = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+export const FONT = "Fredoka,'Trebuchet MS',system-ui,sans-serif";
 export const rand = (a, b) => a + Math.random() * (b - a);
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const ease = { out: t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), inOut: t => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
+  back: t => { t = clamp(t, 0, 1); const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); } };
 
 class OneEuro {
   constructor(mc = 1.4, beta = 0.008, dc = 1) { this.mc = mc; this.beta = beta; this.dc = dc; this.x = null; this.dx = 0; this.t = 0; }
@@ -26,33 +34,37 @@ class OneEuro {
 }
 
 const CSS = `
-:root{color-scheme:dark;--night:#0b1a14;--ink:#f4f7f2;--lime:#c6ff3d;--coral:#ff6b5a;--card:rgba(9,20,15,.88)}
+:root{color-scheme:dark;--night:${PAL.night};--ink:${PAL.ink};--butter:${PAL.butter};--mint:${PAL.mint};--card:rgba(22,34,47,.92)}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:500 17px/1.5 ${FONT};overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 #ca-cv{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #ca-vid{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none}
-.ca-hud{position:fixed;top:0;left:0;right:0;display:flex;gap:16px;align-items:center;justify-content:space-between;padding:10px max(16px,2vw);font-family:'Lilita One',Nunito,sans-serif;font-size:24px;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.7)}
-.ca-hud .grp{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
-.ca-hud small{font:800 12px Nunito,sans-serif;opacity:.8;margin-right:6px}
+.ca-hud{position:fixed;top:0;left:0;right:0;display:flex;gap:16px;align-items:center;justify-content:space-between;padding:10px max(16px,2vw);font-size:24px;font-weight:600;pointer-events:none;text-shadow:0 2px 8px rgba(10,18,28,.7)}
+.ca-hud .grp{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.ca-hud small{font-size:13px;font-weight:500;opacity:.8;margin-right:7px}
 .ca-tools{display:flex;gap:8px;pointer-events:auto}
-.ca-tools button{min-height:36px;font:800 13px Nunito,sans-serif;padding:0 12px;border-radius:10px;background:rgba(9,20,15,.6);color:var(--ink);border:1.5px solid rgba(255,255,255,.25);cursor:pointer}
-#ca-status{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--card);padding:10px 18px;border-radius:999px;font-size:16px;max-width:92vw;text-align:center;pointer-events:none}
+.ca-tools button{min-height:36px;font:500 14px ${FONT};padding:0 13px;border-radius:999px;background:rgba(22,34,47,.6);color:var(--ink);border:1.5px solid rgba(246,241,231,.25);cursor:pointer}
+#ca-status{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--card);padding:10px 20px;border-radius:999px;font-size:17px;max-width:92vw;text-align:center;pointer-events:none}
 #ca-status:empty{display:none}
-.ca-card{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at center,rgba(11,26,20,.5),rgba(11,26,20,.93));overflow:auto}
+#ca-fps{position:fixed;left:8px;bottom:8px;font:12px ui-monospace,monospace;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px;pointer-events:none}
+.ca-card{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at center,rgba(22,34,47,.45),rgba(22,34,47,.92));overflow:auto}
 .ca-card[hidden]{display:none}
-.ca-panel{width:min(500px,100%);background:var(--card);border:2px solid rgba(255,255,255,.14);border-radius:22px;padding:26px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5)}
-.ca-panel h1{font:400 clamp(38px,7vw,56px)/1.05 'Lilita One',Nunito,sans-serif;margin:0 0 6px}
-.ca-panel p{margin:6px 0 16px;opacity:.9}
+.ca-panel{width:min(500px,100%);background:var(--card);border:2px solid rgba(246,241,231,.12);border-radius:28px;padding:28px 26px;text-align:center;box-shadow:0 24px 60px rgba(8,14,22,.5)}
+.ca-panel h1{font:600 clamp(36px,6.5vw,52px)/1.08 ${FONT};margin:0 0 8px}
+.ca-panel p{margin:6px 0 16px;opacity:.92}
+#ca-stars{display:flex;justify-content:center;gap:10px;margin:0 0 10px}#ca-stars:empty{display:none}
+#ca-stars svg{width:46px;height:46px}
 .ca-btns{display:grid;gap:10px}
-.ca-btns button{font:800 17px Nunito,sans-serif;min-height:52px;border-radius:14px;border:0;cursor:pointer;padding:0 18px}
-.ca-card button:focus-visible,.ca-card a:focus-visible,.ca-tools button:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
-.ca-pri{background:var(--lime);color:#13200a}.ca-sec{background:rgba(255,255,255,.1);color:var(--ink);border:2px solid rgba(255,255,255,.22)!important}
-.ca-note{font-size:13.5px;opacity:.78;margin:14px 0 0}
-.ca-panel a{color:var(--lime);font-weight:800}
+.ca-btns button{font:600 18px ${FONT};min-height:54px;border-radius:999px;border:0;cursor:pointer;padding:0 18px}
+.ca-card button:focus-visible,.ca-card a:focus-visible,.ca-tools button:focus-visible{outline:3px solid var(--butter);outline-offset:3px}
+.ca-pri{background:var(--butter);color:#2a2413}.ca-sec{background:rgba(246,241,231,.08);color:var(--ink);border:2px solid rgba(246,241,231,.22)!important}
+.ca-note{font-size:14.5px;opacity:.78;margin:14px 0 0}
+.ca-panel a{color:var(--mint);font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const STAR = on => `<svg viewBox="0 0 24 24"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.5 1.2 6.4L12 17.1 6.3 20.2l1.2-6.4L2.8 9.3l6.4-.8z" fill="${on ? PAL.butter : 'none'}" stroke="${on ? PAL.butter : 'rgba(246,241,231,.35)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 
 export function runGame(cfg) {
   const minPlayers = cfg.minPlayers || 1;
@@ -61,16 +73,16 @@ export function runGame(cfg) {
 
   // ---------- DOM ----------
   const font = document.createElement('link'); font.rel = 'stylesheet';
-  font.href = 'https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap';
+  font.href = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap';
   const style = document.createElement('style'); style.textContent = CSS;
   document.head.append(font, style);
   document.body.insertAdjacentHTML('beforeend', `
     <canvas id="ca-cv"></canvas><video id="ca-vid" playsinline muted autoplay></video>
     <div class="ca-hud"><div class="grp" id="ca-hud"></div>
-      <div class="ca-tools"><button id="ca-menu-btn" title="Esc">Menu</button><button id="ca-fs-btn" title="F">Full screen</button></div></div>
+      <div class="ca-tools"><button id="ca-menu-btn" title="Esc">Menu</button><button id="ca-snd-btn" title="M">Sound on</button><button id="ca-fs-btn" title="F">Full screen</button></div></div>
     <div id="ca-status"></div>
     <div class="ca-card" id="ca-card"><div class="ca-panel">
-      <h1>${esc(cfg.title)}</h1><p id="ca-text"></p>
+      <h1>${esc(cfg.title)}</h1><div id="ca-stars"></div><p id="ca-text"></p>
       <div class="ca-btns"><button class="ca-pri" id="ca-cam">Play with camera</button>
       ${allowMouse ? '<button class="ca-sec" id="ca-mouse">Play with mouse</button>' : ''}</div>
       <p class="ca-note" id="ca-note"></p>
@@ -78,16 +90,112 @@ export function runGame(cfg) {
     </div></div>`);
   const $ = id => document.getElementById(id);
   const cv = $('ca-cv'), g = cv.getContext('2d'), video = $('ca-vid');
-  const defaultNote = 'Laptop play: sit or stand about an arm and a half from the screen so the camera sees your head, shoulders and raised hands. Video never leaves this computer.';
+  const defaultNote = 'Sit or stand about an arm and a half from the screen so the camera sees your head, shoulders and raised hands. Video never leaves this computer.';
   const introText = cfg.how || cfg.tagline || '';
   $('ca-text').textContent = introText; $('ca-note').textContent = cfg.note || defaultNote;
+  const showFps = /[?&]fps/.test(location.search); let fpsEl = null;
+  if (showFps) { fpsEl = document.createElement('div'); fpsEl.id = 'ca-fps'; document.body.append(fpsEl); }
 
   let DPR = 1, phase = 'menu', cd = 0, last = performance.now(), lostFor = 0, hudKey = '';
-  let lm = null, stream = null, lastVT = -1, tracks = [], nextId = 1, ac = null;
-  let best = 0; try { best = +localStorage.getItem('arcade-best-' + cfg.id) || 0; } catch (e) {}
+  let lm = null, stream = null, lastVT = -1, tracks = [], nextId = 1, ac = null, master = null, muted = false;
+  let detEma = 0, frameNo = 0, fpsEma = 60, layers = {};
+  let best = 0; try { best = +localStorage.getItem('arcade-best-' + cfg.id) || 0; muted = localStorage.getItem('arcade-muted') === '1'; } catch (e) {}
+  const fx = { parts: [], texts: [], rings: [] };
+
+  // ---------- sound: soft, bell-like, routed through one quiet master ----------
+  function note(freq, dur = 0.45, vol = 0.1, type = 'sine', when = 0) {
+    if (!ac) return; const t = ac.currentTime + when, v = ac.createGain();
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(vol, t + 0.015); v.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    v.connect(master);
+    for (const [mul, type2, amp] of [[1, type, 1], [2, 'triangle', 0.22]]) {
+      const o = ac.createOscillator(), og = ac.createGain(); o.type = type2; o.frequency.value = freq * mul; og.gain.value = amp; o.connect(og).connect(v); o.start(t); o.stop(t + dur + 0.05);
+    }
+  }
+  const sfx = {
+    note, tone(i, dur = 0.4, vol = 0.1, when = 0) { note(PENTA[clamp(Math.round(i), 0, PENTA.length - 1)], dur, vol, 'sine', when); },
+    pop() { sfx.tone(4 + Math.floor(Math.random() * 4), 0.22, 0.09); },
+    good() { sfx.tone(4, 0.35, 0.09); sfx.tone(7, 0.5, 0.09, 0.11); },
+    great() { sfx.tone(4, 0.3, 0.08); sfx.tone(6, 0.3, 0.08, 0.1); sfx.tone(9, 0.7, 0.09, 0.2); },
+    bad() { note(196, 0.32, 0.07, 'sine'); note(174.6, 0.4, 0.06, 'sine', 0.12); },
+    tick() { note(660, 0.09, 0.045); },
+    beep(f1, f2, dur, type = 'sine', vol = 0.16) {
+      if (!ac) return; const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime;
+      o.type = type === 'square' || type === 'sawtooth' ? 'triangle' : type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
+      v.gain.setValueAtTime(vol * 0.5, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(v).connect(master); o.start(t); o.stop(t + dur);
+    },
+  };
+
+  // ---------- music: small hand-written tunes played by soft plucked voices ----------
+  // Each tune is 8 bars of eighth notes (MIDI numbers, 0 = rest) over one chord per bar. All tunes are transposed
+  // into C so the reward tones of the games (C pentatonic) always fit the music.
+  const SONGS = {
+    skip: { bpm: 104, swing: 0.16, tr: 0, perc: true,
+      chords: [[48, 4], [45, 3], [41, 4], [43, 4], [48, 4], [45, 3], [41, 4], [48, 4]],
+      mel: [[64, 67, 0, 64, 60, 0, 62, 64], [69, 0, 67, 64, 0, 0, 60, 62], [65, 69, 0, 65, 60, 0, 65, 69], [67, 0, 71, 67, 0, 0, 62, 0],
+        [64, 67, 0, 64, 60, 0, 62, 64], [69, 0, 72, 69, 0, 0, 67, 64], [65, 0, 64, 62, 0, 60, 62, 64], [60, 0, 64, 0, 60, 0, 0, 0]] },
+    lullaby: { bpm: 92, swing: 0.1, tr: -7, perc: true,
+      chords: [[43, 4], [40, 3], [48, 4], [50, 4], [43, 4], [40, 3], [48, 4], [43, 4]],
+      mel: [[71, 0, 74, 0, 71, 67, 0, 0], [76, 0, 74, 71, 0, 0, 67, 0], [72, 0, 76, 0, 72, 67, 0, 0], [74, 0, 72, 69, 0, 0, 66, 0],
+        [71, 0, 74, 0, 79, 0, 74, 0], [76, 0, 74, 71, 0, 67, 71, 0], [72, 71, 69, 0, 67, 0, 69, 0], [67, 0, 0, 0, 71, 0, 67, 0]] },
+    hop: { bpm: 112, swing: 0.18, tr: -5, perc: true,
+      chords: [[41, 4], [46, 4], [48, 4], [41, 4], [41, 4], [50, 3], [48, 4], [41, 4]],
+      mel: [[65, 0, 69, 72, 0, 69, 65, 0], [70, 0, 74, 70, 0, 0, 67, 0], [67, 0, 72, 76, 0, 72, 67, 0], [69, 0, 65, 0, 0, 0, 60, 0],
+        [65, 0, 69, 72, 0, 69, 65, 0], [74, 0, 69, 65, 0, 0, 62, 0], [70, 0, 69, 67, 0, 64, 67, 0], [65, 0, 0, 0, 65, 0, 0, 0]] },
+    float: { bpm: 84, swing: 0, tr: -2, perc: false,
+      chords: [[50, 4], [47, 3], [43, 4], [45, 4], [50, 4], [47, 3], [43, 4], [50, 4]],
+      mel: [[66, 0, 0, 69, 0, 0, 74, 0], [71, 0, 0, 69, 0, 0, 66, 0], [67, 0, 0, 71, 0, 0, 74, 0], [73, 0, 0, 69, 0, 0, 64, 0],
+        [66, 0, 69, 0, 74, 0, 78, 0], [76, 0, 74, 0, 71, 0, 0, 0], [67, 0, 71, 0, 69, 0, 66, 0], [62, 0, 0, 0, 0, 0, 0, 0]] },
+  };
+  const DEFAULT_SONG = { 'bubble-pop': 'skip', 'balloon-friends': 'skip', goalie: 'hop', 'statue-garden': 'hop', 'captains-wheel': 'lullaby',
+    'bridge-builders': 'lullaby', 'star-weavers': 'float', 'sun-and-rain': 'float' };
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const mus = { on: false, timer: null, gain: null, step: 0, next: 0, song: null, noise: null };
+  function voice(freq, t, dur, vol, type = 'sine', bright = 0.25) {
+    const v = ac.createGain(); v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(vol, t + 0.008); v.gain.exponentialRampToValueAtTime(0.0001, t + dur); v.connect(mus.gain);
+    const o = ac.createOscillator(); o.type = type; o.frequency.value = freq; o.connect(v); o.start(t); o.stop(t + dur + 0.03);
+    if (bright) { const o2 = ac.createOscillator(), g2 = ac.createGain(); o2.type = 'triangle'; o2.frequency.value = freq * 2; g2.gain.value = bright; o2.connect(g2).connect(v); o2.start(t); o2.stop(t + dur + 0.03); }
+  }
+  function shake(t, vol) {
+    if (!mus.noise) { mus.noise = ac.createBuffer(1, ac.sampleRate * 0.1, ac.sampleRate); const d = mus.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const n = ac.createBufferSource(), hp = ac.createBiquadFilter(), v = ac.createGain(); n.buffer = mus.noise; hp.type = 'highpass'; hp.frequency.value = 6000;
+    v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.045); n.connect(hp).connect(v).connect(mus.gain); n.start(t); n.stop(t + 0.06);
+  }
+  function scheduleStep(step, t) {
+    const s = mus.song, sd = 30 / s.bpm, i = step % 8, bar = Math.floor(step / 8) % 8, pass = Math.floor(step / 64) % 3;
+    const tt = t + (i % 2 ? s.swing * sd : 0), [root, third] = s.chords[bar]; let b = root + s.tr; while (b < 43) b += 12;
+    // Bass: root on beat one, fifth on beat three, a little pick-up before the next bar.
+    if (i === 0) voice(mtof(b), tt, 0.5, 0.11, 'sine', 0.35); else if (i === 4) voice(mtof(b + 7), tt, 0.35, 0.08, 'sine', 0.35); else if (i === 7 && s.swing) voice(mtof(b), tt, 0.16, 0.05, 'sine', 0.35);
+    const ch = [0, third, 7].map(k => root + s.tr + 12 + k);
+    if (s.swing) { if (i === 2 || i === 6) for (const n of ch) voice(mtof(n), tt, 0.16, 0.022, 'triangle', 0); } // light off-beat chords
+    else if (i % 2 === 0) voice(mtof(ch[[0, 1, 2, 1][i / 2]] + 12), tt, 0.9, 0.03, 'sine', 0.1); // slow arpeggio for the dreamy tune
+    const m = s.mel[bar][i];
+    if (m) { voice(mtof(m + s.tr), tt, 0.42, pass === 2 ? 0.05 : 0.085, 'sine', 0.3); if (pass === 2) voice(mtof(m + s.tr + 12), tt, 0.3, 0.04, 'sine', 0.15); else if (pass === 1 && i === 0) voice(mtof(m + s.tr - (third === 4 ? 8 : 9)), tt, 0.4, 0.035, 'sine', 0.2); }
+    if (s.perc && pass > 0) { shake(tt, i % 2 ? 0.02 : 0.011); if (i === 2 || i === 6) voice(520, tt, 0.05, 0.03, 'sine', 0); }
+  }
+  const music = {
+    start(name) {
+      if (!ac || mus.on) return; const key = name || cfg.music || DEFAULT_SONG[cfg.id] || 'skip'; if (!SONGS[key]) return;
+      if (!mus.gain) { mus.gain = ac.createGain(); mus.gain.gain.value = 0; mus.gain.connect(master); }
+      mus.song = SONGS[key]; mus.step = 0; mus.next = ac.currentTime + 0.1; mus.on = true;
+      mus.gain.gain.cancelScheduledValues(ac.currentTime); mus.gain.gain.setTargetAtTime(0.6, ac.currentTime, 0.25);
+      mus.timer = setInterval(() => { while (mus.on && mus.next < ac.currentTime + 0.2) { scheduleStep(mus.step++, mus.next); mus.next += 30 / mus.song.bpm; } }, 50);
+    },
+    stop(fade = 1.2) { if (!mus.on) return; mus.on = false; clearInterval(mus.timer); mus.gain.gain.cancelScheduledValues(ac.currentTime); mus.gain.gain.setTargetAtTime(0, ac.currentTime, Math.max(fade, 0.05) / 3); },
+    get playing() { return mus.on; },
+  };
+  function audioOn() {
+    try {
+      if (!ac) {
+        ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = muted ? 0 : 0.8;
+        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3800; master.connect(lp).connect(ac.destination);
+        api.audio = ac; api.out = master;
+      } ac.resume();
+    } catch (e) { ac = null; }
+  }
+  function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.8; $('ca-snd-btn').textContent = m ? 'Sound off' : 'Sound on'; try { localStorage.setItem('arcade-muted', m ? '1' : '0'); } catch (e) {} }
 
   const api = {
-    W: 0, H: 0, g, canvas: cv, video, mode: 'mouse', players: [], pointer: null, best, audio: null,
+    W: 0, H: 0, g, canvas: cv, video, mode: 'mouse', players: [], pointer: null, best, audio: null, out: null, sfx, music, time: 0,
     get phase() { return phase; },
     get unit() { return api.players.length ? api.players.reduce((s, p) => s + p.sw, 0) / api.players.length : Math.min(api.W, api.H) * 0.16; },
     status(t) { const el = $('ca-status'); if (el.textContent !== t) el.textContent = t; },
@@ -96,112 +204,163 @@ export function runGame(cfg) {
       $('ca-hud').innerHTML = Object.entries(obj).map(([k, v]) => `<span><small>${esc(k)}</small><b>${esc(v)}</b></span>`).join('');
     },
     hands() {
-      if (api.mode === 'mouse') return api.pointer ? [{ x: api.pointer.x, y: api.pointer.y, r: Math.min(api.W, api.H) * 0.06, side: 'mouse', player: 0 }] : [];
-      return api.players.flatMap((p, i) => p.hands.map(h => ({ ...h, player: i })));
+      if (api.mode === 'mouse') return api.pointer ? [{ x: api.pointer.x, y: api.pointer.y, r: Math.min(api.W, api.H) * 0.06, side: 'mouse', player: 0, color: PLAYER_COLORS[0] }] : [];
+      return api.players.flatMap((p, i) => p.hands.map(h => ({ ...h, player: i, color: p.color })));
     },
-    drawCamera(dim = 0.45, tint = '8,24,17') {
+    // Draws once into an offscreen canvas and reuses it until the window size changes. Use for static backgrounds.
+    layer(key, fn) {
+      let c = layers[key];
+      if (!c || c._w !== api.W || c._h !== api.H || c._d !== DPR) {
+        c = document.createElement('canvas'); c.width = Math.ceil(api.W * DPR); c.height = Math.ceil(api.H * DPR); const cg = c.getContext('2d'); cg.scale(DPR, DPR);
+        fn(cg, api.W, api.H); c._w = api.W; c._h = api.H; c._d = DPR; layers[key] = c;
+      }
+      g.drawImage(c, 0, 0, api.W, api.H);
+    },
+    drawCamera(dim = 0.5, tint = '22,34,47') {
       if (api.mode !== 'camera' || video.readyState < 2) return false;
       const m = vmap(); g.save(); g.translate(api.W, 0); g.scale(-1, 1); g.drawImage(video, api.W - m.dx - m.w, m.dy, m.w, m.h); g.restore();
       if (dim > 0) { g.fillStyle = `rgba(${tint},${dim})`; g.fillRect(0, 0, api.W, api.H); } return true;
     },
-    drawSkeleton(p, color = 'rgba(198,255,61,.8)') {
-      const P = p.joints; g.save(); g.lineCap = 'round'; g.strokeStyle = color; g.fillStyle = color; g.lineWidth = Math.max(4, p.sw * 0.1);
+    // Soft glowing hand marker. Use for every hand so all games share one look.
+    drawHand(h, color = h.color || PAL.mint, scale = 1) {
+      const r = h.r * scale; g.save(); const gr = g.createRadialGradient(h.x, h.y, r * 0.2, h.x, h.y, r * 1.7);
+      gr.addColorStop(0, color); gr.addColorStop(0.45, color + 'aa'); gr.addColorStop(1, color + '00'); g.fillStyle = gr; g.beginPath(); g.arc(h.x, h.y, r * 1.7, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(h.x - r * 0.22, h.y - r * 0.25, r * 0.22, 0, 7); g.fill(); g.restore();
+    },
+    // Soft body outline: rounded translucent limbs, a head ring and glowing hands.
+    drawBuddy(p, color = p.color || PAL.mint, { hands = true } = {}) {
+      const P = p.joints; g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = color; g.globalAlpha = 0.55; g.lineWidth = Math.max(6, p.sw * 0.16);
       for (const [a, b] of BONES) if (P[a].v > 0.4 && P[b].v > 0.4) { g.beginPath(); g.moveTo(P[a].x, P[a].y); g.lineTo(P[b].x, P[b].y); g.stroke(); }
-      if (p.head.v > 0.4) { g.lineWidth = 3; g.beginPath(); g.arc(p.head.x, p.head.y, p.head.r, 0, 7); g.stroke(); }
-      for (const h of p.hands) { g.beginPath(); g.arc(h.x, h.y, h.r * 0.7, 0, 7); g.fill(); } g.restore();
+      if (p.head.v > 0.4) { g.lineWidth = Math.max(4, p.sw * 0.07); g.beginPath(); g.arc(p.head.x, p.head.y, p.head.r, 0, 7); g.stroke(); }
+      g.restore(); if (hands) for (const h of p.hands) api.drawHand(h, color);
     },
-    sfx: {
-      beep(f1, f2, dur, type = 'sine', vol = 0.16) {
-        if (!ac) return; const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime;
-        o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
-        v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + dur);
-      },
-      good() { api.sfx.beep(520, 1040, 0.16, 'square', 0.09); setTimeout(() => api.sfx.beep(780, 1560, 0.14, 'square', 0.07), 90); },
-      bad() { api.sfx.beep(220, 90, 0.45, 'sawtooth', 0.1); },
-      pop() { api.sfx.beep(700, 1400, 0.07, 'sine', 0.2); },
-      tick() { api.sfx.beep(880, 880, 0.08, 'sine', 0.12); },
+    drawSkeleton(p, color) { api.drawBuddy(p, color || p.color); },
+    fx: {
+      burst(x, y, color = PAL.butter, n = 10, size = 5) { for (let i = 0; i < n && fx.parts.length < 160; i++) { const t = rand(0, Math.PI * 2), s = rand(40, 150); fx.parts.push({ x, y, vx: Math.cos(t) * s, vy: Math.sin(t) * s - 30, life: rand(0.6, 1.1), max: 1.1, col: color, r: rand(size * 0.5, size) }); } },
+      text(x, y, str, color = PAL.ink, size = 34) { if (fx.texts.length < 12) fx.texts.push({ x, y, str: String(str), col: color, size, life: 1.1 }); },
+      ring(x, y, color = PAL.ink, r = 40) { if (fx.rings.length < 20) fx.rings.push({ x, y, col: color, r, life: 0.6 }); },
     },
-    end(score, text) {
+    end(score, text, stars) {
       if (phase !== 'play') return; phase = 'over';
       if (typeof score === 'number' && score > best) { best = score; api.best = best; try { localStorage.setItem('arcade-best-' + cfg.id, best); } catch (e) {} }
-      api.status('');
-      setTimeout(() => { if (phase !== 'over') return; $('ca-text').textContent = `${text || ''} Best so far: ${best}.`.trim(); $('ca-card').hidden = false; $('ca-cam').focus(); }, 800);
+      api.status(''); music.stop(2);
+      setTimeout(() => {
+        if (phase !== 'over') return; $('ca-text').textContent = `${text || ''} Best so far: ${best}.`.trim();
+        $('ca-stars').innerHTML = stars ? [1, 2, 3].map(i => STAR(i <= stars)).join('') : '';
+        if (api.mode === 'camera') $('ca-cam').textContent = 'Play again with camera'; else if (allowMouse) $('ca-mouse').textContent = 'Play again with mouse'; $('ca-card').hidden = false; $('ca-cam').focus(); if (stars) sfx.great();
+      }, 900);
     },
   };
 
-  function resize() { DPR = Math.min(devicePixelRatio || 1, 2); api.W = innerWidth; api.H = innerHeight; cv.width = api.W * DPR; cv.height = api.H * DPR; }
+  function resize() {
+    api.W = innerWidth; api.H = innerHeight;
+    // Cap the backing store at about 2.6 megapixels so large or high-density screens stay smooth.
+    DPR = clamp(Math.min(devicePixelRatio || 1, Math.sqrt(2.6e6 / Math.max(api.W * api.H, 1))), 1, 2);
+    cv.width = Math.round(api.W * DPR); cv.height = Math.round(api.H * DPR);
+  }
   addEventListener('resize', resize); resize();
 
   // ---------- camera and pose ----------
-  function vmap() { const vw = video.videoWidth || 1280, vh = video.videoHeight || 720, s = Math.max(api.W / vw, api.H / vh), w = vw * s, h = vh * s; return { dx: (api.W - w) / 2, dy: (api.H - h) / 2, w, h }; }
-  async function initCamera() {
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error('no camera API');
-    api.status('Starting camera…');
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-    video.srcObject = stream; await video.play();
-    api.status('Loading pose model…');
+  function vmap() { const vw = video.videoWidth || 640, vh = video.videoHeight || 360, s = Math.max(api.W / vw, api.H / vh), w = vw * s, h = vh * s; return { dx: (api.W - w) / 2, dy: (api.H - h) / 2, w, h }; }
+  async function loadModel() {
     const m = await import(BASE + '/vision_bundle.mjs');
     const fs = await m.FilesetResolver.forVisionTasks(BASE + '/wasm');
     const o = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numPoses, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
-    try { lm = await m.PoseLandmarker.createFromOptions(fs, o('GPU')); } catch (e) { lm = await m.PoseLandmarker.createFromOptions(fs, o('CPU')); }
+    try { return await m.PoseLandmarker.createFromOptions(fs, o('GPU')); } catch (e) { return await m.PoseLandmarker.createFromOptions(fs, o('CPU')); }
+  }
+  // Start fetching the pose model while the menu is showing, so Play starts quickly.
+  let modelPromise = loadModel().catch(() => null);
+  async function initCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('no camera API');
+    api.status('Starting camera…');
+    // The pose model works on a small image, so a modest camera resolution saves time on every frame.
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 30, max: 30 } }, audio: false });
+    video.srcObject = stream; await video.play();
+    api.status('Loading pose model…');
+    lm = await modelPromise; if (!lm) { modelPromise = loadModel(); lm = await modelPromise; }
     api.status('');
   }
-  function stopCamera() { try { stream?.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; lm = null; tracks = []; api.players = []; }
+  function stopCamera() { try { stream?.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; tracks = []; api.players = []; }
   const mkFilt = () => Array.from({ length: 33 }, () => [new OneEuro(), new OneEuro()]);
-  function build(t) {
-    const P = t.joints, sw = Math.max(dist(P[11], P[12]), 30);
+  function build(t, now) {
+    // Predict a little ahead from each joint's smoothed velocity, so hands stay responsive between camera frames.
+    const lead = clamp(now - t.seen, 0, 50) / 1000 * 0.7, cap = t.sw0 * 0.25;
+    const P = t.base.map((p, i) => ({ x: p.x + clamp(t.f[i][0].dx * lead, -cap, cap), y: p.y + clamp(t.f[i][1].dx * lead, -cap, cap), v: p.v }));
+    const sw = Math.max(dist(P[11], P[12]), 30);
     const hand = (ids, side) => { if (P[ids[0]].v < 0.5) return null; let x = 0, y = 0; for (const i of ids) { x += P[i].x; y += P[i].y; } return { x: x / ids.length, y: y / ids.length, r: sw * 0.32, side, v: P[ids[0]].v }; };
     return { id: t.id, joints: P, sw, cx: (P[11].x + P[12].x) / 2, cy: (P[11].y + P[12].y) / 2,
       head: { x: P[0].x, y: P[0].y, r: sw * 0.45, v: P[0].v },
       hands: [hand([15, 17, 19, 21], 'left'), hand([16, 18, 20, 22], 'right')].filter(Boolean) };
   }
   function detect(now) {
-    if (!lm || video.readyState < 2 || video.currentTime === lastVT) return;
+    if (!lm || !stream || video.readyState < 2 || video.currentTime === lastVT) return;
     lastVT = video.currentTime;
-    let r; try { r = lm.detectForVideo(video, now); } catch (e) { return; }
+    // If inference is slow on this machine, analyse every second camera frame and let prediction fill the gaps.
+    if (detEma > 42 && (frameNo++ & 1)) return;
+    const t0 = performance.now(); let r; try { r = lm.detectForVideo(video, now); } catch (e) { return; }
+    detEma += (performance.now() - t0 - detEma) * 0.1;
     const m = vmap(), used = new Set();
     for (const L of r.landmarks || []) {
       const d = L.map(p => ({ x: m.dx + (1 - p.x) * m.w, y: m.dy + p.y * m.h, v: p.visibility ?? 1 }));
       if (d[11].v < 0.5 && d[12].v < 0.5) continue;
       const cx = (d[11].x + d[12].x) / 2; let bt = null, bd = api.W * 0.3;
       for (const t of tracks) { if (used.has(t)) continue; const dd = Math.abs(t.rawcx - cx); if (dd < bd) { bd = dd; bt = t; } }
-      if (!bt) { if (tracks.length >= numPoses) continue; bt = { id: nextId++, f: mkFilt(), joints: null }; tracks.push(bt); }
+      if (!bt) { if (tracks.length >= numPoses) continue; bt = { id: nextId++, f: mkFilt(), base: null }; tracks.push(bt); }
       used.add(bt); bt.rawcx = cx; bt.seen = now;
-      bt.joints = d.map((p, i) => ({ x: bt.f[i][0].f(p.x, now), y: bt.f[i][1].f(p.y, now), v: p.v }));
+      bt.base = d.map((p, i) => ({ x: bt.f[i][0].f(p.x, now), y: bt.f[i][1].f(p.y, now), v: p.v }));
+      bt.sw0 = Math.max(dist(bt.base[11], bt.base[12]), 30);
     }
     tracks = tracks.filter(t => now - t.seen < 500);
-    api.players = tracks.filter(t => t.joints).map(build).sort((a, b) => a.cx - b.cx);
+  }
+  function refreshPlayers(now) {
+    api.players = tracks.filter(t => t.base).map(t => build(t, now)).sort((a, b) => a.cx - b.cx);
+    api.players.forEach((p, i) => { p.index = i; p.color = PLAYER_COLORS[i % PLAYER_COLORS.length]; });
+  }
+
+  // ---------- gentle effects, drawn above the game ----------
+  function stepFx(dt) {
+    for (const p of fx.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 1.5 * dt; p.vy = p.vy * (1 - 1.5 * dt) + 60 * dt; p.life -= dt; }
+    for (const t of fx.texts) { t.y -= 34 * dt; t.life -= dt; } for (const r of fx.rings) r.life -= dt;
+    fx.parts = fx.parts.filter(p => p.life > 0); fx.texts = fx.texts.filter(t => t.life > 0); fx.rings = fx.rings.filter(r => r.life > 0);
+  }
+  function drawFx() {
+    g.save();
+    for (const r of fx.rings) { const k = 1 - r.life / 0.6; g.globalAlpha = (1 - k) * 0.7; g.strokeStyle = r.col; g.lineWidth = 4 * (1 - k) + 1; g.beginPath(); g.arc(r.x, r.y, r.r * (0.5 + ease.out(k)), 0, 7); g.stroke(); }
+    for (const p of fx.parts) { g.globalAlpha = clamp(p.life / 0.5, 0, 1) * 0.9; g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const t of fx.texts) { g.globalAlpha = clamp(t.life / 0.4, 0, 1); g.font = `600 ${t.size}px ${FONT}`; g.lineWidth = 5; g.strokeStyle = 'rgba(16,24,34,.55)'; g.strokeText(t.str, t.x, t.y); g.fillStyle = t.col; g.fillText(t.str, t.x, t.y); }
+    g.restore();
   }
 
   // ---------- flow ----------
   function begin(mode) {
-    api.mode = mode; if (mode === 'mouse') { stopCamera(); }
-    phase = 'count'; cd = 3.2; lostFor = 0; hudKey = ''; $('ca-card').hidden = true; cfg.start(api);
+    api.mode = mode; if (mode === 'mouse') stopCamera();
+    music.stop(0.2); phase = 'count'; cd = 3.2; lostFor = 0; hudKey = ''; fx.parts = []; fx.texts = []; fx.rings = []; $('ca-card').hidden = true; cfg.start(api);
   }
-  function toMenu() { phase = 'menu'; api.status(''); $('ca-text').textContent = introText; $('ca-card').hidden = false; $('ca-cam').focus(); }
-  function audioOn() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); api.audio = ac; } catch (e) { ac = null; } }
+  function toMenu() { phase = 'menu'; music.stop(0.4); api.status(''); $('ca-text').textContent = introText; $('ca-stars').innerHTML = ''; $('ca-cam').textContent = 'Play with camera'; if (allowMouse) $('ca-mouse').textContent = 'Play with mouse'; $('ca-card').hidden = false; $('ca-cam').focus(); }
   const waitMsg = minPlayers > 1 ? `Waiting for ${minPlayers} players. Stand side by side so the camera sees you both` : 'Move back a little until the camera sees your head, shoulders and hands';
 
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (api.mode === 'camera') detect(now);
+    const rawDt = (now - last) / 1000, dt = Math.min(0.05, rawDt); last = now; api.time = now;
+    if (api.mode === 'camera') { detect(now); refreshPlayers(now); }
     g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, api.W, api.H);
-    if (phase === 'menu') { const gr = g.createLinearGradient(0, 0, 0, api.H); gr.addColorStop(0, '#07120d'); gr.addColorStop(1, '#14402c'); g.fillStyle = gr; g.fillRect(0, 0, api.W, api.H); return; }
+    if (showFps) { fpsEma += (1 / Math.max(rawDt, 1e-3) - fpsEma) * 0.05; fpsEl.textContent = `${fpsEma.toFixed(0)} fps · pose ${detEma.toFixed(0)} ms · ${cv.width}x${cv.height}`; }
+    if (phase === 'menu') { const gr = g.createLinearGradient(0, 0, 0, api.H); gr.addColorStop(0, PAL.night); gr.addColorStop(1, PAL.dusk); g.fillStyle = gr; g.fillRect(0, 0, api.W, api.H); return; }
     const missing = api.mode === 'camera' && api.players.length < minPlayers;
     if (phase === 'count') {
       if (missing) api.status(waitMsg);
-      else { api.status(''); const b = Math.ceil(cd); cd -= dt; if (Math.ceil(cd) !== b && cd > 0) api.sfx.tick(); if (cd <= 0) phase = 'play'; }
+      else { api.status(''); const b = Math.ceil(cd); cd -= dt; if (Math.ceil(cd) !== b && cd > 0) sfx.tick(); if (cd <= 0) { phase = 'play'; sfx.tone(7, 0.5, 0.08); if (cfg.music !== false) music.start(); } }
     } else if (phase === 'play') {
       lostFor = missing ? lostFor + dt : 0;
       if (lostFor > 0.6) api.status(minPlayers > 1 ? 'I lost a player. Step back into view' : 'I lost you. Step back into view');
       else { if (!missing) api.status(''); cfg.update(api, dt, now); }
     }
-    cfg.draw(api, g);
+    stepFx(dt); cfg.draw(api, g); drawFx();
     if (phase === 'count' && !missing) {
-      const n = Math.ceil(cd); g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = `${Math.min(api.W, api.H) * 0.3}px 'Lilita One',Nunito,sans-serif`; g.lineWidth = 10; g.strokeStyle = 'rgba(0,0,0,.45)';
-      g.strokeText(n > 0 ? n : 'GO', api.W / 2, api.H * 0.5); g.fillStyle = 'rgba(244,247,242,.95)'; g.fillText(n > 0 ? n : 'GO', api.W / 2, api.H * 0.5);
+      const n = Math.ceil(cd), k = cd - Math.floor(cd), s = Math.min(api.W, api.H) * 0.2 * (0.9 + 0.1 * ease.out(1 - k));
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(22,34,47,.55)'; g.beginPath(); g.arc(api.W / 2, api.H / 2, s * 0.8, 0, 7); g.fill();
+      g.font = `600 ${s}px ${FONT}`; g.fillStyle = PAL.ink; g.fillText(n > 0 ? n : 'Go', api.W / 2, api.H / 2 + s * 0.04);
     }
   }
 
@@ -211,11 +370,12 @@ export function runGame(cfg) {
   cv.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') pt(e); else api.pointer = null; });
   const fullscreen = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
   $('ca-fs-btn').addEventListener('click', fullscreen); $('ca-menu-btn').addEventListener('click', toMenu);
-  addEventListener('keydown', e => { if (e.key === 'Escape') toMenu(); else if (e.key === 'f' || e.key === 'F') fullscreen(); });
+  $('ca-snd-btn').addEventListener('click', () => setMuted(!muted)); setMuted(muted);
+  addEventListener('keydown', e => { if (e.key === 'Escape') toMenu(); else if (e.key === 'f' || e.key === 'F') fullscreen(); else if (e.key === 'm' || e.key === 'M') setMuted(!muted); });
   if (allowMouse) $('ca-mouse').addEventListener('click', () => { audioOn(); begin('mouse'); });
   $('ca-cam').addEventListener('click', async () => {
     audioOn(); $('ca-cam').disabled = true;
-    try { if (!lm) await initCamera(); begin('camera'); }
+    try { if (!stream) await initCamera(); begin('camera'); }
     catch (e) { stopCamera(); api.status(''); $('ca-note').textContent = 'The camera could not start. Check that this site has camera permission in the browser, then try again.' + (allowMouse ? ' Mouse play works without a camera.' : ''); }
     finally { $('ca-cam').disabled = false; }
   });
