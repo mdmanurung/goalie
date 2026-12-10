@@ -98,7 +98,7 @@ export function runGame(cfg) {
 
   let DPR = 1, phase = 'menu', cd = 0, last = performance.now(), lostFor = 0, hudKey = '';
   let lm = null, stream = null, lastVT = -1, tracks = [], nextId = 1, ac = null, master = null, muted = false;
-  let detEma = 0, frameNo = 0, fpsEma = 60, layers = {}, shakeAmt = 0;
+  let detEma = 0, frameNo = 0, fpsEma = 60, layers = {}, shakeAmt = 0; const trails = new Map();
   let best = 0; try { best = +localStorage.getItem('arcade-best-' + cfg.id) || 0; muted = localStorage.getItem('arcade-muted') === '1'; } catch (e) {}
   const fx = { parts: [], texts: [], rings: [] };
 
@@ -239,17 +239,43 @@ export function runGame(cfg) {
       const m = vmap(); g.save(); g.translate(api.W, 0); g.scale(-1, 1); g.drawImage(video, api.W - m.dx - m.w, m.dy, m.w, m.h); g.restore();
       if (dim > 0) { g.fillStyle = `rgba(${tint},${dim})`; g.fillRect(0, 0, api.W, api.H); } return true;
     },
-    // Soft glowing hand marker. Use for every hand so all games share one look.
+    // Hand marker: a small glow with a slowly turning sparkle and a short comet trail.
     drawHand(h, color = h.color || PAL.mint, scale = 1) {
-      const r = h.r * scale; g.save(); const gr = g.createRadialGradient(h.x, h.y, r * 0.2, h.x, h.y, r * 1.7);
-      gr.addColorStop(0, color); gr.addColorStop(0.45, color + 'aa'); gr.addColorStop(1, color + '00'); g.fillStyle = gr; g.beginPath(); g.arc(h.x, h.y, r * 1.7, 0, 7); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(h.x - r * 0.22, h.y - r * 0.25, r * 0.22, 0, 7); g.fill(); g.restore();
+      const r = h.r * scale, key = (h.pid ?? h.player ?? 0) + h.side; let tr = trails.get(key); if (!tr) trails.set(key, tr = []);
+      if (!tr.length || tr[tr.length - 1].t !== api.time) tr.push({ x: h.x, y: h.y, t: api.time });
+      while (tr.length && api.time - tr[0].t > 240) tr.shift();
+      g.save(); g.fillStyle = color;
+      for (let i = 0; i < tr.length - 1; i++) { const k = (i + 1) / tr.length; g.globalAlpha = 0.16 * k; g.beginPath(); g.arc(tr[i].x, tr[i].y, r * 0.55 * k, 0, 7); g.fill(); }
+      g.globalAlpha = 1; const gr = g.createRadialGradient(h.x, h.y, r * 0.1, h.x, h.y, r * 1.2);
+      gr.addColorStop(0, color + 'cc'); gr.addColorStop(0.5, color + '55'); gr.addColorStop(1, color + '00'); g.fillStyle = gr; g.beginPath(); g.arc(h.x, h.y, r * 1.2, 0, 7); g.fill();
+      const a = api.time / 900 + (h.side === 'left' ? 0 : 0.8), R = r * 0.5; g.translate(h.x, h.y); g.rotate(a); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath();
+      for (let i = 0; i < 8; i++) { const q = i * Math.PI / 4, d = i % 2 ? R * 0.34 : R; g.lineTo(Math.cos(q) * d, Math.sin(q) * d); } g.closePath(); g.fill(); g.restore();
     },
-    // Soft body outline: rounded translucent limbs, a head ring and glowing hands.
+    // Body marker: faint noodle arms and legs, sparkle hands, and a pair of ears that tilt with the head
+    // (cat ears for the left player, bunny ears for the right). The player's own picture does the rest.
     drawBuddy(p, color = p.color || PAL.mint, { hands = true } = {}) {
-      const P = p.joints; g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = color; g.globalAlpha = 0.55; g.lineWidth = Math.max(6, p.sw * 0.16);
-      for (const [a, b] of BONES) if (P[a].v > 0.4 && P[b].v > 0.4) { g.beginPath(); g.moveTo(P[a].x, P[a].y); g.lineTo(P[b].x, P[b].y); g.stroke(); }
-      if (p.head.v > 0.4) { g.lineWidth = Math.max(4, p.sw * 0.07); g.beginPath(); g.arc(p.head.x, p.head.y, p.head.r, 0, 7); g.stroke(); }
+      const P = p.joints, sw = p.sw; g.save(); g.lineCap = 'round'; g.strokeStyle = color; g.fillStyle = color; g.globalAlpha = 0.3; g.lineWidth = Math.max(3, sw * 0.055);
+      for (const [a, b, c] of [[11, 13, 15], [12, 14, 16], [23, 25, 27], [24, 26, 28]]) {
+        if (P[a].v < 0.4 || P[b].v < 0.4) continue; g.beginPath(); g.moveTo(P[a].x, P[a].y);
+        if (P[c].v > 0.4) g.quadraticCurveTo(P[b].x, P[b].y, P[c].x, P[c].y); else g.lineTo(P[b].x, P[b].y); g.stroke();
+      }
+      for (const i of [11, 12]) if (P[i].v > 0.4) { g.beginPath(); g.arc(P[i].x, P[i].y, sw * 0.06, 0, 7); g.fill(); }
+      if (p.head.v > 0.4) {
+        const hr = p.head.r, tilt = P[7].v > 0.3 && P[8].v > 0.3 ? clamp(Math.atan2(P[8].y - P[7].y, P[8].x - P[7].x), -0.6, 0.6) : 0, wig = Math.sin(api.time / 500 + p.id) * 0.05;
+        g.translate(p.head.x, p.head.y); g.rotate(tilt);
+        if (!(stream && !sim.on && video.readyState >= 2)) { // no camera picture: give the buddy a simple face
+          g.globalAlpha = 0.16; g.beginPath(); g.arc(0, 0, hr, 0, 7); g.fill(); g.globalAlpha = 0.8; g.fillStyle = PAL.ink;
+          for (const sx of [-1, 1]) { g.beginPath(); g.arc(sx * hr * 0.32, -hr * 0.08, hr * 0.08, 0, 7); g.fill(); }
+          g.strokeStyle = PAL.ink; g.lineWidth = Math.max(2, hr * 0.07); g.beginPath(); g.arc(0, hr * 0.12, hr * 0.3, 0.25, Math.PI - 0.25); g.stroke(); g.fillStyle = color;
+        }
+        g.globalAlpha = 0.8;
+        for (const sx of [-1, 1]) {
+          g.save(); g.translate(sx * hr * 0.55, -hr * 0.95); g.rotate(sx * (0.28 + wig));
+          if (p.index % 2 === 0) { g.beginPath(); g.moveTo(-hr * 0.3, hr * 0.12); g.quadraticCurveTo(0, -hr * 0.75, hr * 0.3, hr * 0.12); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.moveTo(-hr * 0.14, hr * 0.06); g.quadraticCurveTo(0, -hr * 0.4, hr * 0.14, hr * 0.06); g.closePath(); g.fill(); }
+          else { g.beginPath(); g.ellipse(0, -hr * 0.35, hr * 0.17, hr * 0.55, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(0, -hr * 0.3, hr * 0.07, hr * 0.36, 0, 0, 7); g.fill(); }
+          g.restore(); g.fillStyle = color;
+        }
+      }
       g.restore(); if (hands) for (const h of p.hands) api.drawHand(h, color);
     },
     drawSkeleton(p, color) { api.drawBuddy(p, color || p.color); },
@@ -307,7 +333,7 @@ export function runGame(cfg) {
     const lead = clamp(now - t.seen, 0, 50) / 1000 * 0.7, cap = t.sw0 * 0.25;
     const P = t.base.map((p, i) => ({ x: p.x + clamp(t.f[i][0].dx * lead, -cap, cap), y: p.y + clamp(t.f[i][1].dx * lead, -cap, cap), v: p.v }));
     const sw = Math.max(dist(P[11], P[12]), 30);
-    const hand = (ids, side) => { if (P[ids[0]].v < 0.5) return null; let x = 0, y = 0; for (const i of ids) { x += P[i].x; y += P[i].y; } return { x: x / ids.length, y: y / ids.length, r: sw * 0.32, side, v: P[ids[0]].v }; };
+    const hand = (ids, side) => { if (P[ids[0]].v < 0.5) return null; let x = 0, y = 0; for (const i of ids) { x += P[i].x; y += P[i].y; } return { x: x / ids.length, y: y / ids.length, r: sw * 0.32, side, v: P[ids[0]].v, pid: t.id }; };
     return { id: t.id, joints: P, sw, cx: (P[11].x + P[12].x) / 2, cy: (P[11].y + P[12].y) / 2,
       head: { x: P[0].x, y: P[0].y, r: sw * 0.45, v: P[0].v },
       hands: [hand([15, 17, 19, 21], 'left'), hand([16, 18, 20, 22], 'right')].filter(Boolean) };
