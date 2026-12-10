@@ -227,6 +227,7 @@ export function runGame(cfg) {
   const api = {
     W: 0, H: 0, g, canvas: cv, video, mode: 'mouse', players: [], pointer: null, best, audio: null, out: null, sfx, music, time: 0,
     get phase() { return phase; },
+    get muted() { return muted; },
     get unit() { return api.players.length ? api.players.reduce((s, p) => s + p.sw, 0) / api.players.length : Math.min(api.W, api.H) * 0.16; },
     status(t) { const el = $('ca-status'); if (el.textContent !== t) el.textContent = t; },
     hud(obj) {
