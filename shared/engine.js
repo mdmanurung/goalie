@@ -38,24 +38,36 @@ const CSS = `
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:500 17px/1.5 ${FONT};overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 #ca-cv{position:fixed;inset:0;width:100vw;height:100vh;display:block}
-#ca-vid{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none}
+#ca-vid{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;transform:scaleX(-1);filter:saturate(.82) contrast(1.04);opacity:0;pointer-events:none;transition:opacity .5s}
+#ca-shade{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}
+#ca-vid.on,#ca-shade.on{opacity:1}
 .ca-hud{position:fixed;top:0;left:0;right:0;display:flex;gap:16px;align-items:center;justify-content:space-between;padding:10px max(16px,2vw);font-size:24px;font-weight:600;pointer-events:none;text-shadow:0 2px 8px rgba(10,18,28,.7)}
-.ca-hud .grp{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.ca-hud .grp{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ca-hud .grp span{display:inline-flex;align-items:baseline;background:rgba(22,34,47,.58);border:1.5px solid rgba(246,241,231,.13);border-radius:999px;padding:3px 16px 4px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-variant-numeric:tabular-nums}
 .ca-hud small{font-size:13px;font-weight:500;opacity:.8;margin-right:7px}
 .ca-tools{display:flex;gap:8px;pointer-events:auto}
-.ca-tools button{min-height:36px;font:500 14px ${FONT};padding:0 13px;border-radius:999px;background:rgba(22,34,47,.6);color:var(--ink);border:1.5px solid rgba(246,241,231,.25);cursor:pointer}
-#ca-status{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--card);padding:10px 20px;border-radius:999px;font-size:17px;max-width:92vw;text-align:center;pointer-events:none}
+.ca-tools button{min-height:36px;font:500 14px ${FONT};padding:0 13px;border-radius:999px;background:rgba(22,34,47,.58);color:var(--ink);border:1.5px solid rgba(246,241,231,.18);cursor:pointer;opacity:.7;transition:opacity .2s,background .2s;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.ca-tools button:hover,.ca-tools button:focus-visible{opacity:1;background:rgba(34,52,74,.85)}
+#ca-status{--tx:-50%;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--card);padding:10px 20px;border-radius:999px;font-size:17px;max-width:92vw;text-align:center;pointer-events:none}
 #ca-status:empty{display:none}
+#ca-status{border:1.5px solid rgba(246,241,231,.14);animation:ca-rise .3s ease-out}
 #ca-fps{position:fixed;left:8px;bottom:8px;font:12px ui-monospace,monospace;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px;pointer-events:none}
 .ca-card{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at center,rgba(22,34,47,.45),rgba(22,34,47,.92));overflow:auto}
 .ca-card[hidden]{display:none}
-.ca-panel{width:min(500px,100%);background:var(--card);border:2px solid rgba(246,241,231,.12);border-radius:28px;padding:28px 26px;text-align:center;box-shadow:0 24px 60px rgba(8,14,22,.5)}
+@keyframes ca-rise{from{opacity:0;transform:translate(var(--tx,0),14px) scale(.98)}to{opacity:1}}
+@keyframes ca-pop{0%{opacity:0;transform:scale(.2) rotate(-25deg)}70%{transform:scale(1.18) rotate(4deg)}100%{opacity:1;transform:none}}
+.ca-card{animation:ca-fade .35s ease-out}@keyframes ca-fade{from{opacity:0}}
+.ca-panel{animation:ca-rise .45s cubic-bezier(.2,.9,.3,1.2)}
+.ca-panel{width:min(500px,100%);background:linear-gradient(rgba(34,52,74,.94),rgba(22,34,47,.95));border:2px solid rgba(246,241,231,.12);border-radius:30px;padding:30px 28px 24px;text-align:center;box-shadow:0 24px 60px rgba(8,14,22,.5),inset 0 1px 0 rgba(246,241,231,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .ca-panel h1{font:600 clamp(36px,6.5vw,52px)/1.08 ${FONT};margin:0 0 8px}
 .ca-panel p{margin:6px 0 16px;opacity:.92}
 #ca-stars{display:flex;justify-content:center;gap:10px;margin:0 0 10px}#ca-stars:empty{display:none}
-#ca-stars svg{width:46px;height:46px}
-.ca-btns{display:grid;gap:10px}
-.ca-btns button{font:600 18px ${FONT};min-height:54px;border-radius:999px;border:0;cursor:pointer;padding:0 18px}
+#ca-stars svg{width:52px;height:52px;animation:ca-pop .5s cubic-bezier(.2,.9,.3,1.3) both;filter:drop-shadow(0 4px 10px rgba(255,224,138,.25))}
+#ca-stars svg:nth-child(2){animation-delay:.18s;transform-origin:center;margin-top:-8px}#ca-stars svg:nth-child(3){animation-delay:.36s}
+.ca-btns{display:grid;gap:14px}
+.ca-btns button{font:600 18px ${FONT};min-height:54px;border-radius:999px;border:0;cursor:pointer;padding:0 18px;transition:transform .15s,filter .15s,background .15s}
+.ca-btns button:hover{transform:translateY(-2px);filter:brightness(1.06)}.ca-btns button:active{transform:translateY(1px) scale(.99)}.ca-btns button:disabled{opacity:.6;cursor:progress}
+.ca-pri{box-shadow:0 6px 0 #c9a94e,0 14px 24px rgba(8,14,22,.35)}
 .ca-card button:focus-visible,.ca-card a:focus-visible,.ca-tools button:focus-visible{outline:3px solid var(--butter);outline-offset:3px}
 .ca-pri{background:var(--butter);color:#2a2413}.ca-sec{background:rgba(246,241,231,.08);color:var(--ink);border:2px solid rgba(246,241,231,.22)!important}
 .ca-note{font-size:14.5px;opacity:.78;margin:14px 0 0}
@@ -77,7 +89,7 @@ export function runGame(cfg) {
   const style = document.createElement('style'); style.textContent = CSS;
   document.head.append(font, style);
   document.body.insertAdjacentHTML('beforeend', `
-    <canvas id="ca-cv"></canvas><video id="ca-vid" playsinline muted autoplay></video>
+    <video id="ca-vid" playsinline muted autoplay></video><div id="ca-shade"></div><canvas id="ca-cv"></canvas>
     <div class="ca-hud"><div class="grp" id="ca-hud"></div>
       <div class="ca-tools"><button id="ca-menu-btn" title="Esc">Menu</button><button id="ca-snd-btn" title="M">Sound on</button><button id="ca-fs-btn" title="F">Full screen</button></div></div>
     <div id="ca-status"></div>
@@ -98,7 +110,7 @@ export function runGame(cfg) {
 
   let DPR = 1, phase = 'menu', cd = 0, last = performance.now(), lostFor = 0, hudKey = '';
   let lm = null, stream = null, lastVT = -1, tracks = [], nextId = 1, ac = null, master = null, muted = false;
-  let detEma = 0, frameNo = 0, fpsEma = 60, layers = {}, shakeAmt = 0; const trails = new Map();
+  let detEma = 0, frameNo = 0, fpsEma = 60, layers = {}, shakeAmt = 0, shadeKey = '', camWanted = false, camShown = false, qual = 1, slow = 0; const trails = new Map(), sprites = {};
   let best = 0; try { best = +localStorage.getItem('arcade-best-' + cfg.id) || 0; muted = localStorage.getItem('arcade-muted') === '1'; } catch (e) {}
   const fx = { parts: [], texts: [], rings: [] };
 
@@ -234,10 +246,12 @@ export function runGame(cfg) {
       }
       g.drawImage(c, 0, 0, api.W, api.H);
     },
+    // Shows the mirrored webcam behind the canvas. The browser composites the video itself (no per-frame copy
+    // into the canvas); a shade layer on top gives the dusk tint with a soft vignette.
     drawCamera(dim = 0.5, tint = '22,34,47') {
-      if (api.mode !== 'camera' || video.readyState < 2) return false;
-      const m = vmap(); g.save(); g.translate(api.W, 0); g.scale(-1, 1); g.drawImage(video, api.W - m.dx - m.w, m.dy, m.w, m.h); g.restore();
-      if (dim > 0) { g.fillStyle = `rgba(${tint},${dim})`; g.fillRect(0, 0, api.W, api.H); } return true;
+      if (api.mode !== 'camera' || sim.on || video.readyState < 2) return false;
+      const key = dim + tint; if (key !== shadeKey) { shadeKey = key; $('ca-shade').style.background = `radial-gradient(ellipse at 50% 46%, rgba(${tint},${Math.max(0, dim - 0.12)}) 0%, rgba(${tint},${Math.min(0.96, dim + 0.05)}) 55%, rgba(${tint},${Math.min(0.98, dim + 0.3)}) 100%)`; }
+      camWanted = true; return true;
     },
     // Hand marker: a small glow with a slowly turning sparkle and a short comet trail.
     drawHand(h, color = h.color || PAL.mint, scale = 1) {
@@ -246,8 +260,7 @@ export function runGame(cfg) {
       while (tr.length && api.time - tr[0].t > 240) tr.shift();
       g.save(); g.fillStyle = color;
       for (let i = 0; i < tr.length - 1; i++) { const k = (i + 1) / tr.length; g.globalAlpha = 0.16 * k; g.beginPath(); g.arc(tr[i].x, tr[i].y, r * 0.55 * k, 0, 7); g.fill(); }
-      g.globalAlpha = 1; const gr = g.createRadialGradient(h.x, h.y, r * 0.1, h.x, h.y, r * 1.2);
-      gr.addColorStop(0, color + 'cc'); gr.addColorStop(0.5, color + '55'); gr.addColorStop(1, color + '00'); g.fillStyle = gr; g.beginPath(); g.arc(h.x, h.y, r * 1.2, 0, 7); g.fill();
+      g.globalAlpha = 1; g.drawImage(glow(color), h.x - r * 1.5, h.y - r * 1.5, r * 3, r * 3);
       const a = api.time / 900 + (h.side === 'left' ? 0 : 0.8), R = r * 0.5; g.translate(h.x, h.y); g.rotate(a); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath();
       for (let i = 0; i < 8; i++) { const q = i * Math.PI / 4, d = i % 2 ? R * 0.34 : R; g.lineTo(Math.cos(q) * d, Math.sin(q) * d); } g.closePath(); g.fill(); g.restore();
     },
@@ -298,10 +311,14 @@ export function runGame(cfg) {
     },
   };
 
+  function glow(color) {
+    let c = sprites[color]; if (c) return c; c = sprites[color] = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), gr = q.createRadialGradient(64, 64, 4, 64, 64, 64);
+    gr.addColorStop(0, color + 'dd'); gr.addColorStop(0.35, color + '77'); gr.addColorStop(0.7, color + '22'); gr.addColorStop(1, color + '00'); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); return c;
+  }
   function resize() {
     api.W = innerWidth; api.H = innerHeight;
     // Cap the backing store at about 2.6 megapixels so large or high-density screens stay smooth.
-    DPR = clamp(Math.min(devicePixelRatio || 1, Math.sqrt(2.6e6 / Math.max(api.W * api.H, 1))), 1, 2);
+    DPR = clamp(Math.min(devicePixelRatio || 1, Math.sqrt(2.6e6 / Math.max(api.W * api.H, 1))) * qual, 0.6, 2);
     cv.width = Math.round(api.W * DPR); cv.height = Math.round(api.H * DPR);
   }
   addEventListener('resize', resize); resize();
@@ -401,9 +418,9 @@ export function runGame(cfg) {
   function drawFx() {
     g.save();
     for (const r of fx.rings) { const k = 1 - r.life / 0.6; g.globalAlpha = (1 - k) * 0.7; g.strokeStyle = r.col; g.lineWidth = 4 * (1 - k) + 1; g.beginPath(); g.arc(r.x, r.y, r.r * (0.5 + ease.out(k)), 0, 7); g.stroke(); }
-    for (const p of fx.parts) { g.globalAlpha = clamp(p.life / 0.5, 0, 1) * 0.9; g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }
+    for (const p of fx.parts) { g.globalAlpha = clamp(p.life / 0.5, 0, 1) * 0.9; g.fillStyle = p.col; if (p.heavy) { g.save(); g.translate(p.x, p.y); g.rotate(p.life * 9); g.fillRect(-p.r, -p.r * 0.55, p.r * 2, p.r * 1.1); g.restore(); } else { g.beginPath(); g.arc(p.x, p.y, p.r * (0.5 + 0.5 * clamp(p.life / 0.5, 0, 1)), 0, 7); g.fill(); } }
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const t of fx.texts) { g.globalAlpha = clamp(t.life / 0.4, 0, 1); g.font = `600 ${t.size}px ${FONT}`; g.lineWidth = 5; g.strokeStyle = 'rgba(16,24,34,.55)'; g.strokeText(t.str, t.x, t.y); g.fillStyle = t.col; g.fillText(t.str, t.x, t.y); }
+    for (const t of fx.texts) { g.globalAlpha = clamp(t.life / 0.4, 0, 1); g.font = `600 ${Math.round(t.size * (0.6 + 0.4 * ease.back((1.1 - t.life) / 0.2)))}px ${FONT}`; g.lineWidth = 5; g.strokeStyle = 'rgba(16,24,34,.55)'; g.strokeText(t.str, t.x, t.y); g.fillStyle = t.col; g.fillText(t.str, t.x, t.y); }
     g.restore();
   }
 
@@ -419,9 +436,13 @@ export function runGame(cfg) {
     requestAnimationFrame(frame);
     const rawDt = (now - last) / 1000, dt = Math.min(0.05, rawDt); last = now; api.time = now;
     if (api.mode === 'camera') { if (sim.on) simStep(now, dt); else detect(now); refreshPlayers(now); }
-    g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, api.W, api.H);
-    if (showFps) { fpsEma += (1 / Math.max(rawDt, 1e-3) - fpsEma) * 0.05; fpsEl.textContent = `${fpsEma.toFixed(0)} fps · pose ${detEma.toFixed(0)} ms · ${cv.width}x${cv.height}`; }
-    if (phase === 'menu') { const gr = g.createLinearGradient(0, 0, 0, api.H); gr.addColorStop(0, PAL.night); gr.addColorStop(1, PAL.dusk); g.fillStyle = gr; g.fillRect(0, 0, api.W, api.H); return; }
+    g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, api.W, api.H); camWanted = false;
+    if (showFps) { fpsEma += (1 / Math.max(rawDt, 1e-3) - fpsEma) * 0.05; fpsEl.textContent = `${fpsEma.toFixed(0)} fps · pose ${detEma.toFixed(0)} ms · ${cv.width}x${cv.height} · quality ${Math.round(qual * 100)}%`; }
+    if (phase === 'menu') { // slow drifting lights behind the menu card
+      const gr = g.createLinearGradient(0, 0, 0, api.H); gr.addColorStop(0, PAL.night); gr.addColorStop(1, PAL.dusk); g.fillStyle = gr; g.fillRect(0, 0, api.W, api.H);
+      const cols = [PAL.mint, PAL.peach, PAL.lilac, PAL.butter, PAL.sky, PAL.rose], m = Math.min(api.W, api.H); g.globalAlpha = 0.3;
+      for (let i = 0; i < 6; i++) { const a = now / (9000 + i * 1700) + i * 1.9, R = m * (0.22 + 0.05 * (i % 3)); g.drawImage(glow(cols[i]), api.W * (0.5 + 0.42 * Math.cos(a + i)) - R, api.H * (0.5 + 0.36 * Math.sin(a * 1.3)) - R, R * 2, R * 2); }
+      g.globalAlpha = 1; if (camShown) { camShown = false; video.classList.remove('on'); $('ca-shade').classList.remove('on'); } return; }
     const missing = api.mode === 'camera' && api.players.length < minPlayers;
     if (phase === 'count') {
       if (missing) api.status(waitMsg);
@@ -434,9 +455,14 @@ export function runGame(cfg) {
     stepFx(dt);
     if (shakeAmt > 0.3) { g.translate(Math.sin(now / 17) * shakeAmt, Math.cos(now / 13) * shakeAmt * 0.7); shakeAmt *= Math.pow(0.004, dt); } else shakeAmt = 0;
     cfg.draw(api, g); drawFx(); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (camWanted !== camShown) { camShown = camWanted; video.classList.toggle('on', camShown); $('ca-shade').classList.toggle('on', camShown); }
+    // If frames keep arriving late, render at a lower resolution. Sharpness drops a little; smoothness returns.
+    if (phase === 'play') { slow = rawDt > 0.024 ? slow + 1 : Math.max(0, slow - 2); if (slow > 100 && qual > 0.55) { qual -= 0.2; slow = 0; resize(); } }
     if (phase === 'count' && !missing) {
       const n = Math.ceil(cd), k = cd - Math.floor(cd), s = Math.min(api.W, api.H) * 0.2 * (0.9 + 0.1 * ease.out(1 - k));
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(22,34,47,.55)'; g.beginPath(); g.arc(api.W / 2, api.H / 2, s * 0.8, 0, 7); g.fill();
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(22,34,47,.6)'; g.beginPath(); g.arc(api.W / 2, api.H / 2, s * 0.8, 0, 7); g.fill();
+      g.lineCap = 'round'; g.lineWidth = s * 0.06; g.strokeStyle = 'rgba(246,241,231,.14)'; g.beginPath(); g.arc(api.W / 2, api.H / 2, s * 0.8, 0, 7); g.stroke();
+      g.strokeStyle = PAL.butter; g.beginPath(); g.arc(api.W / 2, api.H / 2, s * 0.8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(1 - cd / 3.2, 0, 1)); g.stroke();
       g.font = `600 ${s}px ${FONT}`; g.fillStyle = PAL.ink; g.fillText(n > 0 ? n : 'Go', api.W / 2, api.H / 2 + s * 0.04);
     }
   }

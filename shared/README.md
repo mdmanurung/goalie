@@ -33,7 +33,7 @@ runGame({
 - `api.hands()`: all visible hands as `{x, y, r, side, player, color}`. In mouse mode it returns the pointer as one hand of player 0. Use it for anything hand-driven.
 - `api.pointer`: `{x, y, down}` or null. `api.unit`: average shoulder width (sensible default in mouse mode).
 - Drawing helpers:
-  - `api.drawCamera(dim = 0.5)`: mirrored webcam as background with a dusk overlay. Returns false in mouse mode: draw your own background then.
+  - `api.drawCamera(dim = 0.5)`: shows the mirrored webcam behind the canvas with a dusk shade and vignette. The browser composites the video; nothing is copied into the canvas, so call it once per frame and draw on top. Returns false in mouse and practice mode: draw your own background then.
   - `api.layer(key, (g, W, H) => {...})`: draws a static background once into an offscreen canvas and blits it every frame. Use it for every gradient-heavy or detailed static scene.
   - `api.drawHand(hand, color?)`: soft glowing hand marker. `api.drawBuddy(player, color?)`: soft body outline plus hands. Use these instead of custom skeletons so all games share one look.
   - `api.fx.burst(x, y, color, n = 10, size = 5)`, `api.fx.ring(x, y, color, r)`, `api.fx.text(x, y, '+1', color, size)`: gentle particles, rings and floating text. The engine animates and draws them above the game. Colours must be 6-digit hex.
