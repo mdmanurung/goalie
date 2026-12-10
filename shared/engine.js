@@ -98,7 +98,7 @@ export function runGame(cfg) {
 
   let DPR = 1, phase = 'menu', cd = 0, last = performance.now(), lostFor = 0, hudKey = '';
   let lm = null, stream = null, lastVT = -1, tracks = [], nextId = 1, ac = null, master = null, muted = false;
-  let detEma = 0, frameNo = 0, fpsEma = 60, layers = {};
+  let detEma = 0, frameNo = 0, fpsEma = 60, layers = {}, shakeAmt = 0;
   let best = 0; try { best = +localStorage.getItem('arcade-best-' + cfg.id) || 0; muted = localStorage.getItem('arcade-muted') === '1'; } catch (e) {}
   const fx = { parts: [], texts: [], rings: [] };
 
@@ -118,6 +118,13 @@ export function runGame(cfg) {
     great() { sfx.tone(4, 0.3, 0.08); sfx.tone(6, 0.3, 0.08, 0.1); sfx.tone(9, 0.7, 0.09, 0.2); },
     bad() { note(196, 0.32, 0.07, 'sine'); note(174.6, 0.4, 0.06, 'sine', 0.12); },
     tick() { note(660, 0.09, 0.045); },
+    hit() { note(PENTA[5 + Math.floor(Math.random() * 3)], 0.18, 0.16, 'triangle'); },
+    fanfare() { [4, 5, 7, 9].forEach((d, i) => sfx.tone(d, i === 3 ? 0.8 : 0.22, 0.12, i * 0.11)); },
+    whoosh() {
+      if (!ac) return; const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * 0.3, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const f = ac.createBiquadFilter(), v = ac.createGain(), t = ac.currentTime; n.buffer = b; f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(2600, t + 0.25);
+      v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(0.09, t + 0.08); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); n.connect(f).connect(v).connect(master); n.start(t);
+    },
     beep(f1, f2, dur, type = 'sine', vol = 0.16) {
       if (!ac) return; const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime;
       o.type = type === 'square' || type === 'sawtooth' ? 'triangle' : type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
@@ -146,6 +153,14 @@ export function runGame(cfg) {
       mel: [[66, 0, 0, 69, 0, 0, 74, 0], [71, 0, 0, 69, 0, 0, 66, 0], [67, 0, 0, 71, 0, 0, 74, 0], [73, 0, 0, 69, 0, 0, 64, 0],
         [66, 0, 69, 0, 74, 0, 78, 0], [76, 0, 74, 0, 71, 0, 0, 0], [67, 0, 71, 0, 69, 0, 66, 0], [62, 0, 0, 0, 0, 0, 0, 0]] },
   };
+  SONGS.zoom = { bpm: 132, swing: 0.1, tr: 0, perc: true, drive: true,
+    chords: [[48, 4], [41, 4], [45, 3], [43, 4], [48, 4], [41, 4], [43, 4], [48, 4]],
+    mel: [[72, 0, 72, 76, 0, 72, 79, 0], [77, 0, 77, 81, 0, 77, 72, 0], [76, 0, 76, 72, 0, 69, 72, 0], [74, 0, 71, 74, 79, 0, 74, 0],
+      [72, 0, 72, 76, 0, 72, 79, 0], [81, 0, 79, 77, 0, 76, 77, 0], [79, 0, 74, 71, 0, 74, 79, 0], [72, 0, 0, 72, 72, 0, 0, 0]] };
+  SONGS.bounce = { bpm: 124, swing: 0.2, tr: 0, perc: true, drive: true,
+    chords: [[48, 4], [43, 4], [45, 3], [41, 4], [48, 4], [43, 4], [45, 3], [43, 4]],
+    mel: [[67, 0, 72, 0, 76, 72, 0, 67], [67, 0, 71, 0, 74, 71, 0, 67], [69, 0, 72, 0, 76, 72, 0, 69], [69, 0, 72, 0, 77, 0, 76, 74],
+      [72, 0, 76, 0, 79, 76, 0, 72], [74, 0, 79, 0, 83, 79, 0, 74], [76, 0, 72, 0, 69, 0, 72, 0], [74, 0, 71, 0, 67, 0, 0, 0]] };
   const DEFAULT_SONG = { 'bubble-pop': 'skip', 'balloon-friends': 'skip', goalie: 'hop', 'statue-garden': 'hop', 'captains-wheel': 'lullaby',
     'bridge-builders': 'lullaby', 'star-weavers': 'float', 'sun-and-rain': 'float' };
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -170,14 +185,17 @@ export function runGame(cfg) {
     else if (i % 2 === 0) voice(mtof(ch[[0, 1, 2, 1][i / 2]] + 12), tt, 0.9, 0.03, 'sine', 0.1); // slow arpeggio for the dreamy tune
     const m = s.mel[bar][i];
     if (m) { voice(mtof(m + s.tr), tt, 0.42, pass === 2 ? 0.05 : 0.085, 'sine', 0.3); if (pass === 2) voice(mtof(m + s.tr + 12), tt, 0.3, 0.04, 'sine', 0.15); else if (pass === 1 && i === 0) voice(mtof(m + s.tr - (third === 4 ? 8 : 9)), tt, 0.4, 0.035, 'sine', 0.2); }
-    if (s.perc && pass > 0) { shake(tt, i % 2 ? 0.02 : 0.011); if (i === 2 || i === 6) voice(520, tt, 0.05, 0.03, 'sine', 0); }
+    if (s.drive) { // driving beat for the active games: kick on the beat, clap-like shake on two and four
+      if (i % 4 === 0) { const o = ac.createOscillator(), v = ac.createGain(); o.frequency.setValueAtTime(130, tt); o.frequency.exponentialRampToValueAtTime(45, tt + 0.11); v.gain.setValueAtTime(0.16, tt); v.gain.exponentialRampToValueAtTime(0.0001, tt + 0.14); o.connect(v).connect(mus.gain); o.start(tt); o.stop(tt + 0.16); }
+      shake(tt, i === 2 || i === 6 ? 0.05 : i % 2 ? 0.022 : 0.012);
+    } else if (s.perc && pass > 0) { shake(tt, i % 2 ? 0.02 : 0.011); if (i === 2 || i === 6) voice(520, tt, 0.05, 0.03, 'sine', 0); }
   }
   const music = {
     start(name) {
       if (!ac || mus.on) return; const key = name || cfg.music || DEFAULT_SONG[cfg.id] || 'skip'; if (!SONGS[key]) return;
       if (!mus.gain) { mus.gain = ac.createGain(); mus.gain.gain.value = 0; mus.gain.connect(master); }
       mus.song = SONGS[key]; mus.step = 0; mus.next = ac.currentTime + 0.1; mus.on = true;
-      mus.gain.gain.cancelScheduledValues(ac.currentTime); mus.gain.gain.setTargetAtTime(0.6, ac.currentTime, 0.25);
+      mus.gain.gain.cancelScheduledValues(ac.currentTime); mus.gain.gain.setTargetAtTime(mus.song.drive ? 0.85 : 0.6, ac.currentTime, 0.25);
       mus.timer = setInterval(() => { while (mus.on && mus.next < ac.currentTime + 0.2) { scheduleStep(mus.step++, mus.next); mus.next += 30 / mus.song.bpm; } }, 50);
     },
     stop(fade = 1.2) { if (!mus.on) return; mus.on = false; clearInterval(mus.timer); mus.gain.gain.cancelScheduledValues(ac.currentTime); mus.gain.gain.setTargetAtTime(0, ac.currentTime, Math.max(fade, 0.05) / 3); },
@@ -238,6 +256,8 @@ export function runGame(cfg) {
     fx: {
       burst(x, y, color = PAL.butter, n = 10, size = 5) { for (let i = 0; i < n && fx.parts.length < 160; i++) { const t = rand(0, Math.PI * 2), s = rand(40, 150); fx.parts.push({ x, y, vx: Math.cos(t) * s, vy: Math.sin(t) * s - 30, life: rand(0.6, 1.1), max: 1.1, col: color, r: rand(size * 0.5, size) }); } },
       text(x, y, str, color = PAL.ink, size = 34) { if (fx.texts.length < 12) fx.texts.push({ x, y, str: String(str), col: color, size, life: 1.1 }); },
+      confetti(x, y, n = 24) { const cols = [PAL.butter, PAL.rose, PAL.mint, PAL.sky, PAL.lilac, PAL.peach]; for (let i = 0; i < n && fx.parts.length < 220; i++) { const t = rand(-Math.PI, 0), sp = rand(180, 520); fx.parts.push({ x, y, vx: Math.cos(t) * sp, vy: Math.sin(t) * sp, life: rand(0.9, 1.6), col: cols[i % cols.length], r: rand(4, 7), heavy: true }); } },
+      shake(amount = 8) { shakeAmt = Math.min(Math.max(shakeAmt, amount), 16); },
       ring(x, y, color = PAL.ink, r = 40) { if (fx.rings.length < 20) fx.rings.push({ x, y, col: color, r, life: 0.6 }); },
     },
     end(score, text, stars) {
@@ -299,27 +319,56 @@ export function runGame(cfg) {
     if (detEma > 42 && (frameNo++ & 1)) return;
     const t0 = performance.now(); let r; try { r = lm.detectForVideo(video, now); } catch (e) { return; }
     detEma += (performance.now() - t0 - detEma) * 0.1;
-    const m = vmap(), used = new Set();
-    for (const L of r.landmarks || []) {
-      const d = L.map(p => ({ x: m.dx + (1 - p.x) * m.w, y: m.dy + p.y * m.h, v: p.visibility ?? 1 }));
+    const m = vmap();
+    ingest((r.landmarks || []).map(L => L.map(p => ({ x: m.dx + (1 - p.x) * m.w, y: m.dy + p.y * m.h, v: p.visibility ?? 1 }))), now);
+  }
+  // Assigns detected bodies to player slots, smooths them, and measures whole-body motion (jump, duck, energy).
+  function ingest(list, now) {
+    const used = new Set();
+    for (const d of list) {
       if (d[11].v < 0.5 && d[12].v < 0.5) continue;
       const cx = (d[11].x + d[12].x) / 2; let bt = null, bd = api.W * 0.3;
       for (const t of tracks) { if (used.has(t)) continue; const dd = Math.abs(t.rawcx - cx); if (dd < bd) { bd = dd; bt = t; } }
-      if (!bt) { if (tracks.length >= numPoses) continue; bt = { id: nextId++, f: mkFilt(), base: null }; tracks.push(bt); }
+      if (!bt) { if (tracks.length >= numPoses) continue; bt = { id: nextId++, f: mkFilt(), base: null, vy: 0, energy: 0, armed: true, jump: false, mt: now }; tracks.push(bt); }
       used.add(bt); bt.rawcx = cx; bt.seen = now;
+      const prev = bt.base;
       bt.base = d.map((p, i) => ({ x: bt.f[i][0].f(p.x, now), y: bt.f[i][1].f(p.y, now), v: p.v }));
-      bt.sw0 = Math.max(dist(bt.base[11], bt.base[12]), 30);
+      const sw = bt.sw0 = Math.max(dist(bt.base[11], bt.base[12]), 30), cy = (bt.base[11].y + bt.base[12].y) / 2, dt = clamp((now - bt.mt) / 1000, 0.005, 0.2); bt.mt = now;
+      if (!prev) { bt.by = cy; bt.pcy = cy; }
+      bt.vy += ((bt.pcy - cy) / dt / sw - bt.vy) * 0.5; bt.pcy = cy;            // upward speed in shoulder widths per second
+      bt.lift = (bt.by - cy) / sw;                                              // height above the resting shoulder line
+      bt.by += (cy - bt.by) * Math.min(1, dt / (Math.abs(bt.lift) < 0.15 ? 0.8 : 4)); // resting line follows slowly
+      if (bt.armed && bt.lift > 0.2 && bt.vy > 0.6) { bt.jump = true; bt.armed = false; } else if (bt.lift < 0.08) bt.armed = true;
+      let e = 0, n = 0; if (prev) for (const i of [0, 13, 14, 15, 16]) if (bt.base[i].v > 0.4 && prev[i].v > 0.4) { e += dist(bt.base[i], prev[i]) / dt / sw; n++; }
+      bt.energy += ((n ? e / n : 0) - bt.energy) * Math.min(1, dt / 0.4);
     }
     tracks = tracks.filter(t => now - t.seen < 500);
   }
+  // Practice mode (?sim in the address): a stand-in body driven by the mouse and keys, for trying games without a camera.
+  const SIM = /[?&]sim/.test(location.search); const sim = { on: false, two: false, jumpAt: -1e9, duck: false, dx: 0, last: 0, keys: {} };
+  function simBody(cx, hand, now) {
+    const sw = api.H * 0.15, tj = (now - sim.jumpAt) / 450, hop = tj >= 0 && tj <= 1 ? 4 * tj * (1 - tj) * sw * 0.7 : 0;
+    const sy = api.H * 0.46 - hop + (sim.duck ? sw * 0.8 : 0), d = Array.from({ length: 33 }, () => ({ x: cx, y: sy, v: 0 }));
+    const set = (i, x, y) => { d[i] = { x, y, v: 1 }; }, rw = hand || { x: cx + sw * 1.2, y: sy + sw * 0.9 }, lw = { x: 2 * cx - rw.x, y: rw.y };
+    set(0, cx, sy - sw * 0.75); set(11, cx - sw / 2, sy); set(12, cx + sw / 2, sy); set(23, cx - sw * 0.35, sy + sw * 1.5); set(24, cx + sw * 0.35, sy + sw * 1.5);
+    set(13, (cx - sw / 2 + lw.x) / 2, (sy + lw.y) / 2 + sw * 0.15); set(14, (cx + sw / 2 + rw.x) / 2, (sy + rw.y) / 2 + sw * 0.15);
+    for (const i of [15, 17, 19, 21]) set(i, lw.x, lw.y); for (const i of [16, 18, 20, 22]) set(i, rw.x, rw.y); return d;
+  }
+  function simStep(now, dt) {
+    sim.dx = clamp(sim.dx + ((sim.keys.d ? 1 : 0) - (sim.keys.a ? 1 : 0)) * api.W * 0.6 * dt, -api.W * 0.3, api.W * 0.3);
+    if (now - sim.last < 30) return; sim.last = now;
+    const c = api.W * (sim.two ? 0.32 : 0.5) + sim.dx, list = [simBody(c, api.pointer, now)];
+    if (sim.two) list.push(simBody(api.W * 0.68 + sim.dx, api.pointer ? { x: api.pointer.x + api.W * 0.36, y: api.pointer.y } : null, now));
+    ingest(list, now);
+  }
   function refreshPlayers(now) {
-    api.players = tracks.filter(t => t.base).map(t => build(t, now)).sort((a, b) => a.cx - b.cx);
+    api.players = tracks.filter(t => t.base).map(t => { const p = build(t, now); p.lift = t.lift || 0; p.vy = t.vy; p.jumped = t.jump; t.jump = false; p.ducking = (t.lift || 0) < -0.4; p.energy = t.energy; p.lean = (p.head.x - p.cx) / p.sw; return p; }).sort((a, b) => a.cx - b.cx);
     api.players.forEach((p, i) => { p.index = i; p.color = PLAYER_COLORS[i % PLAYER_COLORS.length]; });
   }
 
   // ---------- gentle effects, drawn above the game ----------
   function stepFx(dt) {
-    for (const p of fx.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 1.5 * dt; p.vy = p.vy * (1 - 1.5 * dt) + 60 * dt; p.life -= dt; }
+    for (const p of fx.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 1.5 * dt; p.vy = p.vy * (1 - 1.5 * dt) + (p.heavy ? 700 : 60) * dt; p.life -= dt; }
     for (const t of fx.texts) { t.y -= 34 * dt; t.life -= dt; } for (const r of fx.rings) r.life -= dt;
     fx.parts = fx.parts.filter(p => p.life > 0); fx.texts = fx.texts.filter(t => t.life > 0); fx.rings = fx.rings.filter(r => r.life > 0);
   }
@@ -337,13 +386,13 @@ export function runGame(cfg) {
     api.mode = mode; if (mode === 'mouse') stopCamera();
     music.stop(0.2); phase = 'count'; cd = 3.2; lostFor = 0; hudKey = ''; fx.parts = []; fx.texts = []; fx.rings = []; $('ca-card').hidden = true; cfg.start(api);
   }
-  function toMenu() { phase = 'menu'; music.stop(0.4); api.status(''); $('ca-text').textContent = introText; $('ca-stars').innerHTML = ''; $('ca-cam').textContent = 'Play with camera'; if (allowMouse) $('ca-mouse').textContent = 'Play with mouse'; $('ca-card').hidden = false; $('ca-cam').focus(); }
+  function toMenu() { phase = 'menu'; music.stop(0.4); api.status(''); $('ca-text').textContent = introText; $('ca-stars').innerHTML = ''; $('ca-cam').textContent = SIM ? 'Practice with mouse and keys' : 'Play with camera'; if (allowMouse) $('ca-mouse').textContent = 'Play with mouse'; $('ca-card').hidden = false; $('ca-cam').focus(); }
   const waitMsg = minPlayers > 1 ? `Waiting for ${minPlayers} players. Stand side by side so the camera sees you both` : 'Move back a little until the camera sees your head, shoulders and hands';
 
   function frame(now) {
     requestAnimationFrame(frame);
     const rawDt = (now - last) / 1000, dt = Math.min(0.05, rawDt); last = now; api.time = now;
-    if (api.mode === 'camera') { detect(now); refreshPlayers(now); }
+    if (api.mode === 'camera') { if (sim.on) simStep(now, dt); else detect(now); refreshPlayers(now); }
     g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, api.W, api.H);
     if (showFps) { fpsEma += (1 / Math.max(rawDt, 1e-3) - fpsEma) * 0.05; fpsEl.textContent = `${fpsEma.toFixed(0)} fps · pose ${detEma.toFixed(0)} ms · ${cv.width}x${cv.height}`; }
     if (phase === 'menu') { const gr = g.createLinearGradient(0, 0, 0, api.H); gr.addColorStop(0, PAL.night); gr.addColorStop(1, PAL.dusk); g.fillStyle = gr; g.fillRect(0, 0, api.W, api.H); return; }
@@ -356,7 +405,9 @@ export function runGame(cfg) {
       if (lostFor > 0.6) api.status(minPlayers > 1 ? 'I lost a player. Step back into view' : 'I lost you. Step back into view');
       else { if (!missing) api.status(''); cfg.update(api, dt, now); }
     }
-    stepFx(dt); cfg.draw(api, g); drawFx();
+    stepFx(dt);
+    if (shakeAmt > 0.3) { g.translate(Math.sin(now / 17) * shakeAmt, Math.cos(now / 13) * shakeAmt * 0.7); shakeAmt *= Math.pow(0.004, dt); } else shakeAmt = 0;
+    cfg.draw(api, g); drawFx(); g.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (phase === 'count' && !missing) {
       const n = Math.ceil(cd), k = cd - Math.floor(cd), s = Math.min(api.W, api.H) * 0.2 * (0.9 + 0.1 * ease.out(1 - k));
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(22,34,47,.55)'; g.beginPath(); g.arc(api.W / 2, api.H / 2, s * 0.8, 0, 7); g.fill();
@@ -371,11 +422,16 @@ export function runGame(cfg) {
   const fullscreen = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
   $('ca-fs-btn').addEventListener('click', fullscreen); $('ca-menu-btn').addEventListener('click', toMenu);
   $('ca-snd-btn').addEventListener('click', () => setMuted(!muted)); setMuted(muted);
+  if (SIM) {
+    $('ca-cam').textContent = 'Practice with mouse and keys'; $('ca-note').textContent = 'Practice mode: the mouse moves your hands, Space jumps, the down arrow ducks, A and D step sideways, 2 adds a second player.';
+    addEventListener('keydown', e => { if (e.key === ' ') { if (performance.now() - sim.jumpAt > 450) sim.jumpAt = performance.now(); e.preventDefault(); } else if (e.key === 'ArrowDown') sim.duck = true; else if (e.key === '2') sim.two = !sim.two; else sim.keys[e.key.toLowerCase()] = true; });
+    addEventListener('keyup', e => { if (e.key === 'ArrowDown') sim.duck = false; else sim.keys[e.key.toLowerCase()] = false; });
+  }
   addEventListener('keydown', e => { if (e.key === 'Escape') toMenu(); else if (e.key === 'f' || e.key === 'F') fullscreen(); else if (e.key === 'm' || e.key === 'M') setMuted(!muted); });
   if (allowMouse) $('ca-mouse').addEventListener('click', () => { audioOn(); begin('mouse'); });
   $('ca-cam').addEventListener('click', async () => {
     audioOn(); $('ca-cam').disabled = true;
-    try { if (!stream) await initCamera(); begin('camera'); }
+    try { if (SIM) sim.on = true; else if (!stream) await initCamera(); begin('camera'); }
     catch (e) { stopCamera(); api.status(''); $('ca-note').textContent = 'The camera could not start. Check that this site has camera permission in the browser, then try again.' + (allowMouse ? ' Mouse play works without a camera.' : ''); }
     finally { $('ca-cam').disabled = false; }
   });

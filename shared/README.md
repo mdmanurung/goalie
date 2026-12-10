@@ -82,3 +82,30 @@ The engine plays a soft background tune from the moment the countdown ends until
 `lullaby` (gentle sway), `float` (slow and dreamy). Each game has a default; set `music: 'float'` in the config to choose, or `music: false`
 for none. A game can also call `api.music.start(name)` and `api.music.stop(fadeSeconds)` itself, for example to stop the music as a cue.
 All tunes are in C, so `api.sfx.tone()` rewards always fit the harmony.
+
+## Whole-body motion (for the active games)
+
+Each player also carries, measured at camera rate from the shoulder line (so it works when only the upper body is visible):
+- `p.jumped`: true for exactly one frame when a jump is detected. `p.lift`: height of the shoulders above their resting line, in shoulder widths (negative when crouching). `p.vy`: upward speed in shoulder widths per second.
+- `p.ducking`: true while the shoulders are more than 0.4 shoulder widths below the resting line.
+- `p.energy`: smoothed speed of nose, elbows and wrists in shoulder widths per second (about 0 still, 1 to 2 waving, 3+ wild).
+- `p.lean`: head offset from the shoulder centre in shoulder widths (negative = leaning screen-left). `p.cx` moving is a sidestep.
+
+More helpers: `api.fx.shake(px)` (short screen shake, capped), `api.fx.confetti(x, y, n)`, `api.sfx.hit()`, `api.sfx.whoosh()`, `api.sfx.fanfare()`.
+Energetic tunes with a driving beat: `music: 'zoom'` (132 bpm) and `music: 'bounce'` (124 bpm).
+
+Practice mode: open a game with `?sim` and press the first button. A stand-in body is driven by the mouse (hands), Space (jump),
+ArrowDown (duck), A/D (sidestep) and 2 (toggle a second player). The game runs exactly as in camera mode (`api.mode === 'camera'`,
+`api.drawCamera` returns false). Test with `PORT=88xx SECS=12 [TWO=1] python3 /tmp/simsmoke.py <game>`.
+
+## Active house style (games in the "Get moving" shelf only; overrides the calm rules above)
+
+These games are meant to make children out of breath and are allowed to be exciting.
+- Big, fast, physical: jumps, ducks, sidesteps, fast reaches, arm circles. Players stand about 2 m back. Scale everything by `p.sw`.
+- Loud feedback: combos with a visible multiplier, score pops, confetti, short screen shake on big moments, `hit`/`whoosh`/`fanfare`, a driving tune.
+- A clear energy arc in 60 to 75 s: warm-up, build, a "frenzy" finale in the last 15 s (faster, double points, more colour), then stars.
+- Speed ramps are welcome. Still no elimination: a mistake breaks the combo and costs momentum, the round always runs to the end, and both players share one score.
+- Bright accents from `PAL` on the dusk background are fine; saturated flashes are not: never flash the whole screen, never strobe.
+- Text can be bold and celebratory ("Combo x5", "Frenzy"), still short.
+- Safety: nothing may ask a child to run toward the screen or to spin; sideways and vertical movement only.
+- `mouse: false` is acceptable for these games; verify with `?sim` practice mode instead. If a mouse mode is cheap, keep it.

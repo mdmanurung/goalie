@@ -30,6 +30,7 @@ h3{font:600 23px/1.15 Fredoka,sans-serif;margin:0}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
 .tags span{font-weight:500;font-size:13px;padding:2px 11px;border-radius:999px;background:rgba(143,217,196,.16);color:var(--mint)}
 .tags .two{background:rgba(255,185,150,.16);color:var(--peach)}
+.tags .hot{background:rgba(255,224,138,.18);color:var(--butter)}
 .setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px 28px;border-top:2px solid rgba(246,241,231,.1)}
 .setup h2{grid-column:1/-1;margin:0}.setup p{margin:0;opacity:.88;font-size:15.5px}.setup b{color:var(--butter);font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -38,8 +39,50 @@ h3{font:600 23px/1.15 Fredoka,sans-serif;margin:0}
 <body>
 <header class="band">
   <h1>Camera Arcade</h1>
-  <p class="lead">Quiet games you play with your hands in front of a laptop camera. Nobody loses, every round ends with stars.</p>
+  <p class="lead">Games you play with your whole body in front of a laptop camera. Some will leave you out of breath, some are quiet. Nobody loses, every round ends with stars.</p>
 </header>
+
+<section class="band shelf">
+  <h2>Get moving</h2>
+  <div class="grid">
+  <a class="game" href="games/jump-rope/">
+    <svg viewBox="0 0 320 200" role="img" aria-label="A glowing skipping rope under a jumping figure"><rect width="320" height="200" fill="#2a3358"/><rect y="168" width="320" height="32" fill="#22344a"/>
+      <path d="M40 60q120 190 240 0" fill="none" stroke="#ffe08a" stroke-width="7" stroke-linecap="round"/><circle cx="40" cy="60" r="9" fill="#f29ca3"/><circle cx="280" cy="60" r="9" fill="#f29ca3"/>
+      <g stroke="#8fd9c4" stroke-width="10" stroke-linecap="round" fill="none"><path d="M160 78v40M160 88l-26-16M160 88l26-16M160 118l-16 22M160 118l16 22"/></g><circle cx="160" cy="58" r="15" fill="none" stroke="#8fd9c4" stroke-width="6"/>
+      <ellipse cx="160" cy="172" rx="26" ry="5" fill="#16222f" fill-opacity=".5"/></svg>
+    <div><h3>Jump the Rope</h3><p>Jump as the rope of light sweeps under you. Duck when it comes high.</p><p class="tags"><span class="hot">High energy</span><span>1 or 2 players</span></p></div>
+  </a>
+  <a class="game" href="games/cloud-dodge/">
+    <svg viewBox="0 0 320 200" role="img" aria-label="A grumpy storm cloud and a lightning bolt"><rect width="320" height="200" fill="#2b2f52"/><rect y="168" width="320" height="32" fill="#22344a"/>
+      <g fill="#aab3c0"><circle cx="96" cy="66" r="26"/><circle cx="130" cy="54" r="32"/><circle cx="166" cy="68" r="24"/><rect x="74" y="66" width="114" height="28" rx="14"/></g>
+      <path d="M112 70l14 6M152 70l-14 6" stroke="#22344a" stroke-width="4" stroke-linecap="round"/><path d="M118 86q14-8 28 0" fill="none" stroke="#22344a" stroke-width="4" stroke-linecap="round"/>
+      <path d="M236 30l-22 52h20l-14 50 40-66h-22l16-36z" fill="#ffe08a"/><path d="M20 150q30-22 60 0t60 0" fill="none" stroke="#8ec9f0" stroke-width="8" stroke-linecap="round"/></svg>
+    <div><h3>Storm Dodge</h3><p>Jump the waves, duck the clouds and sidestep the lightning.</p><p class="tags"><span class="hot">High energy</span><span>1 or 2 players</span></p></div>
+  </a>
+  <a class="game" href="games/mountain-climb/">
+    <svg viewBox="0 0 320 200" role="img" aria-label="A mountain with glowing handholds and a summit flag"><rect width="320" height="200" fill="#28405c"/>
+      <path d="M40 200L160 28l120 172z" fill="#74838a"/><path d="M160 28l-34 50 18-8 16 14 14-12 20 6z" fill="#f6f1e7"/>
+      <path d="M160 28V6" stroke="#f6f1e7" stroke-width="3"/><path d="M160 6l24 8-24 8z" fill="#f29ca3"/>
+      <g fill="#ffe08a"><circle cx="128" cy="120" r="9"/><circle cx="176" cy="98" r="9"/><circle cx="140" cy="160" r="9"/><circle cx="196" cy="146" r="9"/></g>
+      <circle cx="150" cy="138" r="10" fill="#8fd9c4"/><circle cx="184" cy="170" r="10" fill="#ffb996"/><path d="M150 138L184 170" stroke="#f6f1e7" stroke-width="2.5" stroke-dasharray="4 4"/></svg>
+    <div><h3>Mountain Climb</h3><p>Slap the glowing holds, left, right, left, and race to the summit.</p><p class="tags"><span class="hot">High energy</span><span>1 or 2 players</span></p></div>
+  </a>
+  <a class="game" href="games/windmill-power/">
+    <svg viewBox="0 0 320 200" role="img" aria-label="A windmill powering a lit ferris wheel"><rect width="320" height="200" fill="#231f44"/><rect y="170" width="320" height="30" fill="#1b1836"/>
+      <circle cx="222" cy="96" r="56" fill="none" stroke="#c4b5f5" stroke-width="4"/><g fill="#ffe08a"><circle cx="222" cy="40" r="6"/><circle cx="278" cy="96" r="6"/><circle cx="222" cy="152" r="6"/><circle cx="166" cy="96" r="6"/><circle cx="262" cy="56" r="6"/><circle cx="262" cy="136" r="6"/><circle cx="182" cy="136" r="6"/><circle cx="182" cy="56" r="6"/></g>
+      <path d="M222 96l-20 76M222 96l20 76" stroke="#c4b5f5" stroke-width="4"/>
+      <path d="M78 172V96" stroke="#f6f1e7" stroke-width="8" stroke-linecap="round"/><g fill="#8fd9c4"><path d="M78 96l-8-52h16z"/><path d="M78 96l52-8v16z"/><path d="M78 96l8 52H70z"/><path d="M78 96l-52 8V88z"/></g><circle cx="78" cy="96" r="8" fill="#f6f1e7"/></svg>
+    <div><h3>Windmill Power</h3><p>Swing, pump and jump to make power and switch on the funfair.</p><p class="tags"><span class="hot">High energy</span><span>1 or 2 players</span></p></div>
+  </a>
+  <a class="game" href="games/animal-parade/">
+    <svg viewBox="0 0 320 200" role="img" aria-label="A frog mid-hop in a parade with bunting"><rect width="320" height="200" fill="#34506b"/><rect y="164" width="320" height="36" fill="#3a5a52"/>
+      <path d="M0 26q160 40 320 0" fill="none" stroke="#f6f1e7" stroke-opacity=".6" stroke-width="2"/><g><path d="M40 33l10 20 10-18z" fill="#f29ca3"/><path d="M100 41l10 20 10-19z" fill="#ffe08a"/><path d="M160 44l10 20 10-20z" fill="#8fd9c4"/><path d="M220 42l10 20 10-21z" fill="#c4b5f5"/><path d="M276 34l10 20 8-22z" fill="#8ec9f0"/></g>
+      <ellipse cx="160" cy="112" rx="46" ry="36" fill="#9ccf8a"/><circle cx="138" cy="82" r="15" fill="#9ccf8a"/><circle cx="182" cy="82" r="15" fill="#9ccf8a"/><circle cx="138" cy="82" r="6" fill="#16222f"/><circle cx="182" cy="82" r="6" fill="#16222f"/>
+      <path d="M142 118q18 14 36 0" fill="none" stroke="#16222f" stroke-width="4" stroke-linecap="round"/><path d="M120 140l-26 18M200 140l26 18" stroke="#9ccf8a" stroke-width="12" stroke-linecap="round"/><ellipse cx="160" cy="172" rx="40" ry="6" fill="#16222f" fill-opacity=".4"/></svg>
+    <div><h3>Animal Parade</h3><p>Hop like a frog, flap like a bird, stomp like a bear. Then the stampede.</p><p class="tags"><span class="hot">High energy</span><span>1 or 2 players</span><span>Youngest</span></p></div>
+  </a>
+  </div>
+</section>
 
 <section class="band shelf">
   <h2>Play together</h2>
@@ -112,7 +155,8 @@ h3{font:600 23px/1.15 Fredoka,sans-serif;margin:0}
 
 <section class="band setup">
   <h2>Setting up on a laptop</h2>
-  <p><b>Sit or stand back</b> about an arm and a half from the screen, so the camera sees your head, shoulders and raised hands. Two players sit side by side.</p>
+  <p><b>For the moving games</b> stand about two big steps back with a clear floor, so the camera sees you from head to waist.</p>
+  <p><b>For the quiet games</b> about an arm and a half from the screen, so the camera sees your head, shoulders and raised hands. Two players sit side by side.</p>
   <p><b>Light from the front.</b> A bright window behind you makes tracking worse.</p>
   <p><b>Use Chrome, Edge or Safari</b> and allow the camera when asked. F is full screen, M is mute, Esc is the menu.</p>
   <p><b>Private by design.</b> The camera picture is analysed on your computer and is never uploaded.</p>
